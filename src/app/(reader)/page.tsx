@@ -3,9 +3,10 @@ import { requireUser } from "@/services/auth/current";
 import { activePromotions } from "@/services/credits/promotions";
 import { getDatabase } from "@/db/client";
 import { genreLabels, listGenres } from "@/services/novels/genre";
-import { Cover } from "@/components/reading/cover-card";
+import { NovelCard } from "@/components/reading/novel-card";
+import { ResultPages } from "@/components/reading/result-pages";
 import { ContinueCard } from "@/components/reading/continue-card";
-import { CreditLines } from "@/components/reading/credit-lines";
+import { catalogPageSize, chapterPage } from "@/services/reading/pages";
 import { novelsStillReading } from "@/services/reading/progress";
 import { listNovelsForLibrary } from "@/services/reading/reading";
 import { reviewStats } from "@/services/reading/reviews";
@@ -17,6 +18,7 @@ type Query = {
   promo?: string;
   q?: string;
   sort?: string;
+  page?: string;
 };
 
 function many(value: string | string[] | undefined): string[] {
@@ -33,6 +35,7 @@ function libraryHref(query: Query, patch: Partial<Query> = {}) {
   if (next.promo === "1") params.set("promo", "1");
   if (next.q?.trim()) params.set("q", next.q.trim());
   if (next.sort && next.sort !== "newest") params.set("sort", next.sort);
+  if (next.page && next.page !== "1") params.set("page", next.page);
   const search = params.toString();
   return search ? `/?${search}` : "/";
 }
@@ -70,6 +73,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
     if (sort === "reviewed") return b.reviewCount - a.reviewCount || b.id - a.id;
     return b.id - a.id;
   });
+  const paged = chapterPage(shown.length, Number(query.page ?? 1), catalogPageSize);
   const reading = novelsStillReading(novels);
   const latest = reading[0];
   const current: Query = { genre: selected, status, language, promo: promo ? "1" : undefined, q, sort };
@@ -151,29 +155,24 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           </div>
           {shown.length === 0 ? <p>{novels.length === 0 ? "No novels yet." : "No novels match these filters."}</p> : null}
           <div className="catalog">
-            {shown.map((novel) => (
-              <Link key={novel.id} className="card" href={`/novels/${novel.slug}`}>
-                <Cover slug={novel.slug} title={novel.title} kicker={genreLabels(genreList, novel.genres)} promo={sitePromotion} />
-                <div>
-                  <div className="card-title">{novel.title}</div>
-                  <div className="card-meta">
-                    <CreditLines originAuthor={novel.originAuthor} penName={novel.authorName} />
-                  </div>
-                  <div className="card-chapters">
-                    {novel.reviewCount > 0 ? `★ ${novel.average.toFixed(1)} · ` : null}
-                    {novel.chapterCount} {novel.chapterCount === 1 ? "chapter" : "chapters"}
-                  </div>
-                </div>
-              </Link>
+            {shown.slice(paged.start, paged.end).map((novel) => (
+              <NovelCard
+                key={novel.id}
+                novel={novel}
+                kicker={genreLabels(genreList, novel.genres)}
+                promo={sitePromotion}
+                rating={novel}
+              />
             ))}
           </div>
+          <ResultPages page={paged.page} pages={paged.pages} href={(page) => libraryHref(current, { page: String(page) })} />
         </section>
       </form>
       {latest ? (
         <section className="library-continue">
           <div className="section-head">
             <h2>Continue reading</h2>
-            {reading.length > 1 ? <Link href="/reading">View all</Link> : null}
+            {reading.length > 1 ? <Link href="/library">View all</Link> : null}
           </div>
           <ContinueCard novel={latest} />
         </section>

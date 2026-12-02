@@ -8,6 +8,10 @@ export function SignUpForm() {
   return (
     <form className="auth-form" action={action}>
       <div className="field">
+        <label htmlFor="name">Display name</label>
+        <input id="name" name="name" autoComplete="nickname" placeholder="How should we call you?" maxLength={60} />
+      </div>
+      <div className="field">
         <label htmlFor="email">Email</label>
         <input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
       </div>
@@ -18,14 +22,18 @@ export function SignUpForm() {
           name="password"
           type="password"
           autoComplete="new-password"
-          placeholder="Enter your password"
+          placeholder="Create a password"
+          aria-describedby="password-hint"
           minLength={8}
           required
         />
+        <span className="hint" id="password-hint">
+          Use at least 8 characters.
+        </span>
       </div>
       {state?.error ? <p className="error">{state.error}</p> : null}
       <button className="btn" type="submit">
-        Sign up
+        Create account
       </button>
     </form>
   );

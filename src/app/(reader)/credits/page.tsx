@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { requireUser } from "@/services/auth/current";
-import { activePromotions, promotionRule } from "@/services/credits/promotions";
+import { activePromotions, promotionDates, promotionRule } from "@/services/credits/promotions";
 import { creditBalance, creditDescription, creditHistoryForUser, creditRules } from "@/services/credits/ledger";
 import { getDatabase } from "@/db/client";
 
@@ -51,12 +52,15 @@ export default async function CreditsPage() {
                 <li key={promotion.id}>
                   <span>
                     <b>{promotion.name}</b>
-                    <small className="hint">{promotionRule(promotion)}</small>
+                    <small className="hint block">
+                      {promotionRule(promotion)} · {promotionDates(promotion)}
+                    </small>
                   </span>
                 </li>
               ))}
             </ul>
           )}
+          {promotions.length > 0 ? <Link href="/?promo=1">Browse novels with promotions</Link> : null}
         </section>
       </div>
       <section className="panel history">

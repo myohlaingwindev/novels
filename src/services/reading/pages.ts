@@ -1,4 +1,5 @@
 export const chapterPageSize = 6;
+export const catalogPageSize = 12;
 
 export function chapterPage(total: number, requested: number, size = chapterPageSize) {
   const pages = Math.max(1, Math.ceil(total / size));

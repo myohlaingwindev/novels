@@ -11,7 +11,13 @@ import { deleteGlossaryAction, deleteNovelAction, updateNovelAction } from "@/co
 import { GlossaryForm } from "../glossary-form";
 import { NovelForm } from "../novel-form";
 
-export default async function EditNovelPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditNovelPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ q?: string; status?: string }>;
+}) {
   const user = await requireUser();
   const novelId = Number((await params).id);
   if (!Number.isInteger(novelId)) notFound();
@@ -22,8 +28,23 @@ export default async function EditNovelPage({ params }: { params: Promise<{ id: 
   const chapters = await listChapters(db, novel.id);
   const terms = await listGlossary(db, novel.id);
   const genres = await listGenres(db);
+  const query = await searchParams;
+  const q = query.q?.trim() ?? "";
+  const status = query.status === "published" || query.status === "draft" ? query.status : "";
+  const needle = q.toLowerCase();
+  const shown = chapters.filter(
+    (chapter) =>
+      (!status || chapter.hidden === (status === "draft")) &&
+      (!needle ||
+        [String(chapter.number), chapter.title, chapter.titleMy].some((value) => value.toLowerCase().includes(needle))),
+  );
   return (
     <main className="studio">
+      <nav className="crumbs" aria-label="Breadcrumb">
+        <Link href="/write">My novels</Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{novel.title}</span>
+      </nav>
       <div className="studio-head">
         <h1>Edit novel</h1>
         <p>Update the story, its glossary, and its chapters. Readers only see a chapter that is in the library and has Burmese text.</p>
@@ -79,9 +100,31 @@ export default async function EditNovelPage({ params }: { params: Promise<{ id: 
               New chapter
             </Link>
           </div>
+          <form className="admin-filters" method="get" action="#chapters">
+            <label className="sr" htmlFor="chapter-search">
+              Search chapters
+            </label>
+            <div className="grow">
+              <input id="chapter-search" name="q" type="search" defaultValue={q} placeholder="Search chapters" />
+            </div>
+            <label className="sr" htmlFor="chapter-status">
+              Status
+            </label>
+            <div className="field">
+              <select id="chapter-status" name="status" defaultValue={status}>
+                <option value="">All statuses</option>
+                <option value="published">Published</option>
+                <option value="draft">Draft</option>
+              </select>
+            </div>
+            <button className="btn2" type="submit">
+              Search
+            </button>
+          </form>
           {chapters.length === 0 ? <p>No chapters yet.</p> : null}
+          {chapters.length > 0 && shown.length === 0 ? <p>No chapters match.</p> : null}
           <div className="chapter-card">
-            {chapters.map((chapter, index) => (
+            {shown.map((chapter, index) => (
               <Link
                 key={chapter.id}
                 className={index === 0 ? "chapter-row chapter-row-first" : "chapter-row"}
@@ -90,7 +133,7 @@ export default async function EditNovelPage({ params }: { params: Promise<{ id: 
                 <span className="chapter-number">{chapter.number}</span>
                 <span className="chapter-name">{chapter.titleMy.trim() || chapter.title}</span>
                 <span className={chapter.hidden ? "status-draft" : "status-live"}>
-                  {chapter.hidden ? "Draft" : "In the library"}
+                  {chapter.hidden ? "Draft" : "Published"}
                 </span>
               </Link>
             ))}

@@ -6,21 +6,22 @@ import { genreLabel, genreLabels, listGenres } from "@/services/novels/genre";
 import { authorInitials } from "@/services/reading/author";
 import { Cover } from "@/components/reading/cover-card";
 import { CreditLines } from "@/components/reading/credit-lines";
-import { chapterPage } from "@/services/reading/pages";
+import { chapterPage, chapterPageSize } from "@/services/reading/pages";
 import { isFavorite } from "@/services/reading/favorites";
 import { getNovelDetail, listNovelsForLibrary } from "@/services/reading/reading";
 import { relatedNovels } from "@/services/reading/related";
-import { reviewDate, reviewReasons, reviewsOnNovel, starMarks } from "@/services/reading/reviews";
+import { reviewDate, ratingSummary, reviewReasons, reviewsOnNovel, starMarks } from "@/services/reading/reviews";
 import { FavoriteButton } from "../../favorite-button";
 import { reportReviewAction, saveReviewAction } from "@/controllers/reviews";
 import { ReviewForm } from "./review-form";
+import { ShareButton } from "./share-button";
 
 export default async function NovelPage({
   params,
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; order?: string; jump?: string }>;
 }) {
   const user = await requireUser();
   const { slug } = await params;
@@ -30,9 +31,13 @@ export default async function NovelPage({
   const genreList = await listGenres(db);
   if (!detail.ok) notFound();
   const library = await listNovelsForLibrary(db, user.id);
-  const requested = Number(query.page);
-  const window = chapterPage(detail.chapters.length, Number.isInteger(requested) ? requested : 1);
-  const chapters = detail.chapters.slice(window.start, window.end);
+  const order = query.order === "oldest" ? "oldest" : "newest";
+  const ordered = order === "oldest" ? detail.chapters : [...detail.chapters].reverse();
+  const jumpIndex = query.jump ? ordered.findIndex((chapter) => chapter.number === Number(query.jump)) : -1;
+  const requested = jumpIndex >= 0 ? Math.floor(jumpIndex / chapterPageSize) + 1 : Number(query.page);
+  const window = chapterPage(ordered.length, Number.isInteger(requested) ? requested : 1);
+  const chapters = ordered.slice(window.start, window.end);
+  const pageHref = (page: number) => `/novels/${detail.novel.slug}?order=${order}&page=${page}#chapters`;
   const startNumber = detail.chapters[0]?.number ?? null;
   const readNumber = detail.continueNumber ?? startNumber;
   const authorCount = library.filter((novel) => novel.ownerId === detail.novel.ownerId).length;
@@ -41,13 +46,15 @@ export default async function NovelPage({
   const saved = await isFavorite(db, user.id, detail.novel.id);
   const reviews = await reviewsOnNovel(db, detail.novel.id, user.id);
   const canReview = detail.continueNumber !== null || reviews.mine !== null;
+  const summary = ratingSummary(reviews.list);
+  const status = library.find((item) => item.id === detail.novel.id)?.status === "completed" ? "Completed" : "Ongoing";
 
   return (
     <main className="novel">
       <nav className="crumbs" aria-label="Breadcrumb">
         <Link href="/">Discover</Link>
         <span aria-hidden="true">/</span>
-        <Link href={`/?genre=${detail.novel.genre}`}>{genre}</Link>
+        <Link href={`/genres/${detail.novel.genre}`}>{genreLabel(genreList, detail.novel.genre)}</Link>
         <span aria-hidden="true">/</span>
         <span>{detail.novel.title}</span>
       </nav>
@@ -67,6 +74,10 @@ export default async function NovelPage({
               <div className="stat-value">{detail.chapters.length}</div>
             </div>
             <div>
+              <div className="stat-label">Status</div>
+              <div className="stat-value">{status}</div>
+            </div>
+            <div>
               <div className="stat-label">Language</div>
               <div className="stat-value">Burmese</div>
             </div>
@@ -78,20 +89,51 @@ export default async function NovelPage({
               </Link>
             ) : null}
             <FavoriteButton saved={saved} novelId={detail.novel.id} slug={detail.novel.slug} />
+            <ShareButton title={detail.novel.title} />
           </div>
           {detail.novel.description ? <p className="synopsis">{detail.novel.description}</p> : null}
           <div className="tags">
-            <span className="tag">{genre}</span>
+            {detail.novel.genres.map((slug) => (
+              <Link key={slug} className="tag" href={`/genres/${slug}`}>
+                {genreLabel(genreList, slug)}
+              </Link>
+            ))}
           </div>
         </div>
       </section>
       <section className="novel-body">
         <div className="novel-chapters">
-          <div className="tabs" role="tablist" aria-label="Novel sections">
-            <span className="tab-on" role="tab" aria-selected="true">
+          <nav className="tabs" id="chapters" aria-label="Novel sections">
+            <a href="#chapters" aria-current="true">
               Chapters
-            </span>
+            </a>
+            <a href="#reviews">Reviews</a>
+          </nav>
+          <div className="chapter-tools">
+            <form method="get">
+              <label className="sr" htmlFor="chapter-order">
+                Sort chapters
+              </label>
+              <select id="chapter-order" name="order" defaultValue={order}>
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+              </select>
+              <button className="btn2" type="submit">
+                Sort
+              </button>
+            </form>
+            <form method="get">
+              <input type="hidden" name="order" value={order} />
+              <label className="sr" htmlFor="chapter-jump">
+                Jump to chapter number
+              </label>
+              <input id="chapter-jump" name="jump" type="number" min={1} placeholder="Jump to #" required />
+              <button className="btn2" type="submit">
+                Go
+              </button>
+            </form>
           </div>
+          {query.jump && jumpIndex < 0 ? <p className="error">There is no chapter {query.jump}.</p> : null}
           <div className="chapter-card">
             {chapters.map((chapter, index) => (
               <Link
@@ -111,7 +153,7 @@ export default async function NovelPage({
               </span>
               <div className="pager-buttons">
                 {window.page > 1 ? (
-                  <Link className="pg" href={`/novels/${detail.novel.slug}?page=${window.page - 1}`} aria-label="Previous page">
+                  <Link className="pg" href={pageHref(window.page - 1)} aria-label="Previous page">
                     ‹
                   </Link>
                 ) : (
@@ -123,7 +165,7 @@ export default async function NovelPage({
                   <Link
                     key={page}
                     className={page === window.page ? "pg pg-on" : "pg"}
-                    href={`/novels/${detail.novel.slug}?page=${page}`}
+                    href={pageHref(page)}
                     aria-label={`Page ${page}`}
                     aria-current={page === window.page ? "page" : undefined}
                   >
@@ -131,7 +173,7 @@ export default async function NovelPage({
                   </Link>
                 ))}
                 {window.page < window.pages ? (
-                  <Link className="pg" href={`/novels/${detail.novel.slug}?page=${window.page + 1}`} aria-label="Next page">
+                  <Link className="pg" href={pageHref(window.page + 1)} aria-label="Next page">
                     ›
                   </Link>
                 ) : (
@@ -158,8 +200,32 @@ export default async function NovelPage({
           </div>
         </aside>
       </section>
-      <section className="reviews" aria-labelledby="reviews-heading">
-        <h2 id="reviews-heading">Reviews</h2>
+      <section className="reviews" id="reviews" aria-labelledby="reviews-heading">
+        <div className="section-head">
+          <h2 id="reviews-heading">Reviews</h2>
+          {canReview ? <a href="#review-form">Write a review</a> : null}
+        </div>
+        {summary.count > 0 ? (
+          <div className="rating-summary">
+            <div className="rating-score">
+              <b>{summary.average.toFixed(1)}</b>
+              <span className="review-stars" aria-hidden="true">
+                {starMarks(Math.round(summary.average))}
+              </span>
+              <span className="card-meta">
+                {summary.count} {summary.count === 1 ? "review" : "reviews"}
+              </span>
+            </div>
+            <ul>
+              {summary.bars.map((bar) => (
+                <li key={bar.stars}>
+                  <span>{bar.stars}★</span>
+                  <meter min={0} max={summary.count} value={bar.count} aria-label={`${bar.count} reviews with ${bar.stars} stars`} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {canReview ? (
           <ReviewForm
             action={saveReviewAction}
@@ -189,6 +255,8 @@ export default async function NovelPage({
               </header>
               {review.body ? <p>{review.body}</p> : null}
               {review.mine ? null : (
+                <details className="report">
+                <summary>Report</summary>
                 <form className="review-tools" action={reportReviewAction}>
                   <input type="hidden" name="reviewId" value={review.id} />
                   <input type="hidden" name="slug" value={detail.novel.slug} />
@@ -203,9 +271,10 @@ export default async function NovelPage({
                     ))}
                   </select>
                   <button className="btn2" type="submit">
-                    Report
+                    Send report
                   </button>
                 </form>
+                </details>
               )}
             </article>
           ))}
@@ -213,7 +282,10 @@ export default async function NovelPage({
       </section>
       {related.length > 0 ? (
         <section className="more">
-          <h2>More like this</h2>
+          <div className="section-head">
+            <h2>More like this</h2>
+            <Link href={`/genres/${detail.novel.genre}`}>View all</Link>
+          </div>
           <div className="catalog more-row">
             {related.map((novel) => (
               <Link key={novel.id} className="card" href={`/novels/${novel.slug}`}>

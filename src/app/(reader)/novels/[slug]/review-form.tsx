@@ -16,7 +16,7 @@ export function ReviewForm({
 }) {
   const [state, formAction] = useActionState(action, null as FormState);
   return (
-    <form className="review-form" action={formAction}>
+    <form className="review-form" id="review-form" action={formAction}>
       <input type="hidden" name="novelId" value={novelId} />
       <div className="field">
         <label htmlFor="rating">Your rating</label>

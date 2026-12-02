@@ -1,13 +1,10 @@
 import Link from "next/link";
-import { Noto_Sans_Myanmar } from "next/font/google";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/services/auth/current";
 import { getDatabase } from "@/db/client";
 import { ChapterView } from "@/components/reading/chapter-view";
 import { ReaderChrome } from "@/components/reading/reader-prefs";
 import { openChapter } from "@/services/reading/reading";
-
-const myanmar = Noto_Sans_Myanmar({ subsets: ["myanmar"], weight: "400" });
 
 export default async function ChapterPage({
   params,
@@ -30,7 +27,6 @@ export default async function ChapterPage({
       <ChapterView
         title={opened.chapter.title}
         body={opened.chapter.body}
-        className={myanmar.className}
         novelSlug={opened.novel.slug}
         prevNumber={opened.prevNumber}
         nextNumber={opened.nextNumber}

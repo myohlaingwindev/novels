@@ -13,6 +13,7 @@ export type { FormState } from "@/types/auth";
 export async function signUpAction(_state: FormState, formData: FormData): Promise<FormState> {
   const db = await getDatabase();
   const result = await signUp(db, {
+    name: String(formData.get("name") ?? ""),
     email: String(formData.get("email") ?? ""),
     password: String(formData.get("password") ?? ""),
   });

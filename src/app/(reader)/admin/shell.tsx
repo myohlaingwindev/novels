@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 const links = [
-  ["users", "/admin/users", "Dashboard"],
+  ["users", "/admin/users", "Users"],
   ["genres", "/admin/genres", "Genres"],
   ["credits", "/admin/credits", "Credits"],
   ["promotions", "/admin/promotions", "Promotions"],

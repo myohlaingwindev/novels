@@ -33,6 +33,13 @@ export function starMarks(rating: number): string {
   return `${"★".repeat(filled)}${"☆".repeat(5 - filled)}`;
 }
 
+export function ratingSummary(reviews: { rating: number }[]) {
+  const count = reviews.length;
+  const average = count === 0 ? 0 : reviews.reduce((total, review) => total + review.rating, 0) / count;
+  const bars = [5, 4, 3, 2, 1].map((stars) => ({ stars, count: reviews.filter((review) => review.rating === stars).length }));
+  return { count, average, bars };
+}
+
 export async function reviewStats(db: AppDb): Promise<Map<number, { average: number; count: number }>> {
   const rows = await db.review.groupBy({
     by: ["novelId"],

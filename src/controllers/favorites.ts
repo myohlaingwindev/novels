@@ -13,7 +13,7 @@ export async function setFavoriteAction(formData: FormData): Promise<void> {
   const result = await setFavorite(await getDatabase(), user.id, novelId, savedFrom(formData));
   if (!result.ok) notFound();
   revalidatePath(`/novels/${slug}`);
-  revalidatePath("/favorites");
+  revalidatePath("/library");
 }
 
 function savedFrom(formData: FormData) {

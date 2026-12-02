@@ -27,17 +27,14 @@ export function Header({ user, balance }: { user: PublicUser; balance: number })
           <Link href="/" aria-current={path === "/" ? "page" : undefined} onClick={() => setOpen(false)}>
             Discover
           </Link>
-          <Link href="/reading" aria-current={path === "/reading" ? "page" : undefined} onClick={() => setOpen(false)}>
-            Reading
-          </Link>
-          <Link href="/favorites" aria-current={path === "/favorites" ? "page" : undefined} onClick={() => setOpen(false)}>
-            Favorites
-          </Link>
           {canWrite(user.role) ? (
             <Link href="/write" aria-current={path.startsWith("/write") ? "page" : undefined} onClick={() => setOpen(false)}>
               Write
             </Link>
           ) : null}
+          <Link href="/library" aria-current={path === "/library" ? "page" : undefined} onClick={() => setOpen(false)}>
+            My library
+          </Link>
           {user.role === "admin" ? (
             <Link href="/admin/users" onClick={() => setOpen(false)}>
               Dashboard
@@ -91,13 +88,10 @@ export function BottomNav({ user }: { user: PublicUser }) {
       <Link href="/" aria-current={path === "/" ? "page" : undefined}>
         Discover
       </Link>
-      <Link href="/reading" aria-current={path === "/reading" ? "page" : undefined}>
-        Reading
-      </Link>
-      <Link href="/favorites" aria-current={path === "/favorites" ? "page" : undefined}>
-        Favorites
-      </Link>
       {canWrite(user.role) ? <Link href="/write">Write</Link> : null}
+      <Link href="/library" aria-current={path === "/library" ? "page" : undefined}>
+        My library
+      </Link>
       {user.role === "admin" ? <Link href="/admin/users">Dashboard</Link> : null}
     </nav>
   );

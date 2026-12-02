@@ -19,18 +19,21 @@ function toPublic(row: { id: bigint; email: string; name: string; role: string; 
 
 export async function signUp(
   db: AppDb,
-  input: { email: string; password: string; role?: string },
+  input: { email: string; password: string; name?: string; role?: string },
 ): Promise<{ ok: true; user: PublicUser } | { ok: false; error: string }> {
   const email = normalizeEmail(input.email);
   if (!email) return { ok: false, error: "Enter a valid email." };
   if (input.password.length < 8) {
     return { ok: false, error: "Password must be at least 8 characters." };
   }
+  const name = (input.name ?? "").trim();
+  if (name.length > 60) return { ok: false, error: "Keep the display name under 60 characters." };
   const existing = await db.user.findUnique({ where: { email } });
   if (existing) return { ok: false, error: "An account with that email already exists." };
   const row = await db.user.create({
     data: {
       email,
+      name,
       passwordHash: await hashPassword(input.password),
       role: "user",
       createdAt: Date.now(),
