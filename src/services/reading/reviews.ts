@@ -33,6 +33,13 @@ export function starMarks(rating: number): string {
   return `${"★".repeat(filled)}${"☆".repeat(5 - filled)}`;
 }
 
+export function ratingSummary(reviews: { rating: number }[]) {
+  const count = reviews.length;
+  const average = count === 0 ? 0 : reviews.reduce((total, review) => total + review.rating, 0) / count;
+  const bars = [5, 4, 3, 2, 1].map((stars) => ({ stars, count: reviews.filter((review) => review.rating === stars).length }));
+  return { count, average, bars };
+}
+
 export async function reviewStats(db: AppDb): Promise<Map<number, { average: number; count: number }>> {
   const rows = await db.review.groupBy({
     by: ["novelId"],
@@ -103,6 +110,19 @@ export async function saveReview(
   return { ok: true };
 }
 
+// A review a moderator hid stays, so it cannot be deleted and posted again.
+export async function deleteOwnReview(
+  db: AppDb,
+  userId: number,
+  novelId: number,
+): Promise<{ ok: true } | { ok: false; error: "missing" | "hidden" }> {
+  const review = await db.review.findUnique({ where: { userId_novelId: { userId, novelId } } });
+  if (!review) return { ok: false, error: "missing" };
+  if (review.hidden) return { ok: false, error: "hidden" };
+  await db.review.delete({ where: { id: review.id } });
+  return { ok: true };
+}
+
 export async function reportReview(
   db: AppDb,
   userId: number,
@@ -140,8 +160,7 @@ export async function reviewsForModeration(
   return rows
     .filter((row) => {
       if (query.rating !== null && row.rating !== query.rating) return false;
-      if (query.tab === "hidden") return row.hidden;
-      if (row.hidden) return false;
+      if (row.hidden !== (query.tab === "hidden")) return false;
       if (query.tab === "reported" && row.reports.length === 0) return false;
       if (!needle) return true;
       const title = row.novel.titleMy || row.novel.title;

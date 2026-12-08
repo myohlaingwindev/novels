@@ -1,0 +1,2 @@
+ALTER TABLE "genres" ADD COLUMN "description" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "genres" ADD COLUMN "parent_slug" TEXT NOT NULL DEFAULT '';

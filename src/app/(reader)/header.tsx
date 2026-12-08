@@ -27,19 +27,16 @@ export function Header({ user, balance }: { user: PublicUser; balance: number })
           <Link href="/" aria-current={path === "/" ? "page" : undefined} onClick={() => setOpen(false)}>
             Discover
           </Link>
-          <Link href="/reading" aria-current={path === "/reading" ? "page" : undefined} onClick={() => setOpen(false)}>
-            Reading
-          </Link>
-          <Link href="/favorites" aria-current={path === "/favorites" ? "page" : undefined} onClick={() => setOpen(false)}>
-            Favorites
-          </Link>
           {canWrite(user.role) ? (
             <Link href="/write" aria-current={path.startsWith("/write") ? "page" : undefined} onClick={() => setOpen(false)}>
               Write
             </Link>
           ) : null}
+          <Link href="/library" aria-current={path === "/library" ? "page" : undefined} onClick={() => setOpen(false)}>
+            My library
+          </Link>
           {user.role === "admin" ? (
-            <Link href="/admin/users" onClick={() => setOpen(false)}>
+            <Link href="/admin" onClick={() => setOpen(false)}>
               Dashboard
             </Link>
           ) : null}
@@ -53,15 +50,19 @@ export function Header({ user, balance }: { user: PublicUser; balance: number })
           >
             {balance} {balance === 1 ? "credit" : "credits"}
           </Link>
-          <div className="nav-account">
-            <span className="signed-in">{name}</span>
-            <span className="avatar avatar-sm" aria-hidden="true">
+          <details className="account-menu" key={path}>
+            <summary className="avatar avatar-sm" aria-label={`Account: ${name}`}>
               {authorInitials(name)}
-            </span>
-            <form className="nav-logout" action={logoutAction}>
-              <button type="submit">Log out</button>
-            </form>
-          </div>
+            </summary>
+            <div className="account-panel">
+              <span>{name}</span>
+              <form action={logoutAction}>
+                <button className="btn2" type="submit">
+                  Log out
+                </button>
+              </form>
+            </div>
+          </details>
           <button
             type="button"
             className="menu-button"
@@ -91,14 +92,11 @@ export function BottomNav({ user }: { user: PublicUser }) {
       <Link href="/" aria-current={path === "/" ? "page" : undefined}>
         Discover
       </Link>
-      <Link href="/reading" aria-current={path === "/reading" ? "page" : undefined}>
-        Reading
-      </Link>
-      <Link href="/favorites" aria-current={path === "/favorites" ? "page" : undefined}>
-        Favorites
-      </Link>
       {canWrite(user.role) ? <Link href="/write">Write</Link> : null}
-      {user.role === "admin" ? <Link href="/admin/users">Dashboard</Link> : null}
+      <Link href="/library" aria-current={path === "/library" ? "page" : undefined}>
+        My library
+      </Link>
+      {user.role === "admin" ? <Link href="/admin">Dashboard</Link> : null}
     </nav>
   );
 }

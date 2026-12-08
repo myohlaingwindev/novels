@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Cover } from "@/components/reading/cover-card";
-import { CreditLines } from "@/components/reading/credit-lines";
 import { readingPercent } from "@/services/reading/progress";
 
 export function ContinueCard({
@@ -16,7 +15,7 @@ export function ContinueCard({
     continuePosition: number;
     chapterCount: number;
   };
-  actionLabel?: string;
+  actionLabel?: React.ReactNode;
 }) {
   const percent = readingPercent(novel.continuePosition, novel.chapterCount);
   return (
@@ -27,10 +26,8 @@ export function ContinueCard({
       <div className="continue-copy">
         <div className="continue-title">{novel.title}</div>
         <div className="continue-meta">
-          <CreditLines originAuthor={novel.originAuthor} penName={novel.authorName} />
-          <div>
-            Chapter {novel.continuePosition} of {novel.chapterCount}
-          </div>
+          <span className="continue-author">{novel.originAuthor.trim() || novel.authorName} · </span>
+          Chapter {novel.continuePosition} of {novel.chapterCount}
         </div>
         <div
           className="progress"

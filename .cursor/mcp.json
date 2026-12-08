@@ -1,0 +1,8 @@
+{
+    "mcpServers": {
+      "codegraph": {
+        "command": "C:\\Users\\Mack Local\\AppData\\Roaming\\npm\\codegraph.cmd",
+        "args": ["mcp", "--path", "${workspaceFolder}"]
+      }
+    }
+  }

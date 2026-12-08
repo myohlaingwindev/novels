@@ -47,6 +47,16 @@ describe("favorites", () => {
     expect(reading[0]).toMatchObject({ slug: "dusk", continueNumber: 1, continuePosition: 1 });
   });
 
+  test("marks a saved novel that gained a chapter after the reader saw it", async () => {
+    const { db, novelId, readerId } = await visibleNovel();
+    await setFavorite(db, readerId, novelId, true);
+    expect((await listFavorites(db, readerId))[0]?.hasNewChapter).toBe(false);
+    await db.favorite.updateMany({ data: { createdAt: 0 } });
+    expect((await listFavorites(db, readerId))[0]?.hasNewChapter).toBe(true);
+    await openChapter(db, readerId, "dawn", 1);
+    expect((await listFavorites(db, readerId))[0]?.hasNewChapter).toBe(false);
+  });
+
   test("refuses a hidden novel and drops a favorite that leaves the library", async () => {
     const { db, actor, novelId, readerId } = await visibleNovel();
     const draft = await createNovel(db, actor, novelInput({ slug: "draft", title: "Draft" }));

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { signUp } from "@/services/auth/users";
 import { createChapter } from "@/services/novels/chapters";
 import { createNovel, getNovelById } from "@/services/novels/novels";
-import { moderateReview, reportReview, reviewStats, reviewsForModeration, reviewsOnNovel, saveReview } from "@/services/reading/reviews";
+import { deleteOwnReview, moderateReview, reportReview, reviewStats, reviewsForModeration, reviewsOnNovel, saveReview } from "@/services/reading/reviews";
 import { chapterInput, novelInput, testDb } from "./helpers";
 
 async function publishedNovel() {
@@ -41,6 +41,17 @@ describe("reviews", () => {
     expect((await reviewStats(db)).get(novel.id)).toEqual({ average: 5, count: 1 });
   });
 
+  test("deletes the reader's own review unless a moderator hid it", async () => {
+    const { db, novel, reader, stranger } = await publishedNovel();
+    await saveReview(db, reader.id, { novelId: novel.id, rating: 3, body: "fine" });
+    expect(await deleteOwnReview(db, stranger.id, novel.id)).toEqual({ ok: false, error: "missing" });
+    await db.review.updateMany({ data: { hidden: true } });
+    expect(await deleteOwnReview(db, reader.id, novel.id)).toEqual({ ok: false, error: "hidden" });
+    await db.review.updateMany({ data: { hidden: false } });
+    expect(await deleteOwnReview(db, reader.id, novel.id)).toEqual({ ok: true });
+    expect((await reviewsOnNovel(db, novel.id, reader.id)).mine).toBeNull();
+  });
+
   test("reports, hides, and keeps a review", async () => {
     const { db, novel, reader, stranger, author } = await publishedNovel();
     await saveReview(db, reader.id, { novelId: novel.id, rating: 2, body: "spammy" });
@@ -55,6 +66,8 @@ describe("reviews", () => {
     expect(await moderateReview(db, { ...author, role: "admin" }, mine.id, "hide")).toEqual({ ok: true });
     expect(await reviewsOnNovel(db, novel.id, stranger.id)).toMatchObject({ list: [], mine: null });
     expect((await reviewsOnNovel(db, novel.id, reader.id)).mine?.hidden).toBe(true);
+    expect(await reviewsForModeration(db, { tab: "hidden", q: "အရုဏ်", rating: null })).toHaveLength(1);
+    expect(await reviewsForModeration(db, { tab: "hidden", q: "nobody", rating: null })).toEqual([]);
     expect(await saveReview(db, reader.id, { novelId: novel.id, rating: 3, body: "revised" })).toEqual({ ok: true });
     expect((await reviewsOnNovel(db, novel.id, reader.id)).mine?.hidden).toBe(true);
     expect(await moderateReview(db, { ...author, role: "admin" }, mine.id, "keep")).toEqual({ ok: true });

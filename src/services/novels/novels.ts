@@ -64,6 +64,7 @@ function toNovel(row: {
   status: string;
   language: string;
   hidden: boolean;
+  blocked: boolean;
   slug: string;
   createdAt: bigint;
   updatedAt: bigint;
@@ -86,6 +87,7 @@ function toNovel(row: {
     status: row.status,
     language: row.language,
     hidden: row.hidden,
+    blocked: row.blocked,
     slug: row.slug,
     createdAt: Number(row.createdAt),
     updatedAt: Number(row.updatedAt),
@@ -151,12 +153,14 @@ export async function updateNovel(
   novelId: number,
   input: Omit<NovelInput, "slug">,
 ): Promise<
-  { ok: true; novel: Novel } | { ok: false; error: "forbidden" | "missing" | "genre" | "selector" | "burmeseTitle" }
+  | { ok: true; novel: Novel }
+  | { ok: false; error: "forbidden" | "missing" | "genre" | "selector" | "burmeseTitle" | "blocked" }
 > {
   if (!canWrite(actor.role)) return { ok: false, error: "forbidden" };
   const current = await db.novel.findUnique({ where: { id: novelId } });
   if (!current) return { ok: false, error: "missing" };
   if (Number(current.ownerId) !== actor.id) return { ok: false, error: "forbidden" };
+  if (current.blocked && !input.hidden) return { ok: false, error: "blocked" };
   const title = input.title.trim();
   const genres = await chosenGenres(db, input);
   if (!genres) return { ok: false, error: "genre" };

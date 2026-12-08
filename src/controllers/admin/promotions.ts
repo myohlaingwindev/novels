@@ -4,7 +4,7 @@ import { forbidden, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/controllers/auth";
 import { requireUser } from "@/services/auth/current";
-import { savePromotion } from "@/services/credits/promotions";
+import { savePromotion, setPromotionActive } from "@/services/credits/promotions";
 import { getDatabase } from "@/db/client";
 
 function whole(value: string): number | null {
@@ -35,4 +35,15 @@ export async function savePromotionAction(_state: FormState, formData: FormData)
   revalidatePath("/admin/promotions");
   revalidatePath("/credits");
   redirect("/admin/promotions");
+}
+
+export async function setPromotionActiveAction(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  if (user.role !== "admin") forbidden();
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id < 1) return;
+  const result = await setPromotionActive(await getDatabase(), user, id, formData.get("active") === "true");
+  if (!result.ok && result.error === "forbidden") forbidden();
+  revalidatePath("/admin/promotions");
+  revalidatePath("/credits");
 }

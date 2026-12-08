@@ -119,3 +119,16 @@ export async function savePromotion(
   const row = await db.promotion.create({ data: { ...data, createdAt: Date.now() } });
   return { ok: true, promotion: toPromotion(row) };
 }
+
+export async function setPromotionActive(
+  db: AppDb,
+  actor: Actor,
+  id: number,
+  active: boolean,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (actor.role !== "admin") return { ok: false, error: "forbidden" };
+  const current = await db.promotion.findUnique({ where: { id } });
+  if (!current) return { ok: false, error: "That promotion is no longer here." };
+  await db.promotion.update({ where: { id }, data: { active } });
+  return { ok: true };
+}

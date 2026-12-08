@@ -21,6 +21,8 @@ export async function addGenreAdminAction(_state: FormState, formData: FormData)
     label: String(formData.get("label") ?? ""),
     labelMy: String(formData.get("labelMy") ?? ""),
     slug: String(formData.get("slug") ?? ""),
+    description: String(formData.get("description") ?? ""),
+    parentSlug: String(formData.get("parentSlug") ?? ""),
   });
   if (!result.ok) {
     if (result.error === "forbidden") forbidden();
@@ -36,6 +38,8 @@ export async function updateGenreAdminAction(_state: FormState, formData: FormDa
   const result = await updateGenre(await getDatabase(), user, Number(formData.get("id")), {
     label: String(formData.get("label") ?? ""),
     labelMy: String(formData.get("labelMy") ?? ""),
+    description: String(formData.get("description") ?? ""),
+    parentSlug: String(formData.get("parentSlug") ?? ""),
   });
   if (!result.ok) {
     if (result.error === "forbidden") forbidden();

@@ -42,6 +42,8 @@ model Novel {
   status        String         @default("ongoing")
   language      String         @default("english")
   hidden        Boolean        @default(true)
+  // Set when an admin unpublishes the novel. A blocked novel is always hidden.
+  blocked       Boolean        @default(false)
   slug          String         @unique
   createdAt     BigInt         @map("created_at")
   updatedAt     BigInt         @map("updated_at")
@@ -119,6 +121,10 @@ model Genre {
   label    String
   labelMy  String @default("") @map("label_my")
   position Int    @default(0)
+
+  description String @default("")
+  // Empty for a top-level genre. A sub-genre holds its parent's slug.
+  parentSlug  String @default("") @map("parent_slug")
 
   @@map("genres")
 }

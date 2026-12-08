@@ -7,7 +7,7 @@ import { LoginForm } from "./login-form";
 export default async function LoginPage() {
   if (await currentUser()) redirect("/");
   return (
-    <AuthShell>
+    <AuthShell page="login">
       <div>
         <h1>Welcome back</h1>
         <p className="lede">Sign in to continue reading.</p>

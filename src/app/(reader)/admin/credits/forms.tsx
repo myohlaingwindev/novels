@@ -9,11 +9,11 @@ export function CreditForms({ rules }: { rules: CreditRules }) {
   const [rulesState, saveRules] = useActionState(saveRulesAction, null as FormState);
   const [adjustState, adjust] = useActionState(adjustCreditsAction, null as FormState);
   return (
-    <div className="admin-grid">
+    <div className="admin-grid credit-forms">
       <section className="panel">
         <h2>Credit rules</h2>
         <form action={saveRules}>
-          <div className="split">
+          <div className="split rule-pair">
             <div className="field">
               <label htmlFor="daily-free">Daily free credits</label>
               <input id="daily-free" name="dailyFree" type="number" min={0} defaultValue={rules.dailyFree} required />
@@ -46,7 +46,7 @@ export function CreditForms({ rules }: { rules: CreditRules }) {
             <label htmlFor="user-email">User email</label>
             <input id="user-email" name="email" type="email" placeholder="Search by email" required />
           </div>
-          <div className="split">
+          <div className="split adjust-row">
             <div className="field">
               <label htmlFor="amount">Amount</label>
               <input id="amount" name="amount" type="number" placeholder="Use − to remove, e.g. −3" required />

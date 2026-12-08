@@ -8,7 +8,7 @@ import { savePromotionAction } from "@/controllers/admin/promotions";
 export function PromotionForm({ promotion }: { promotion: PromotionRecord | null }) {
   const [state, action] = useActionState(savePromotionAction, null as FormState);
   return (
-    <section className="panel" id="promotion-form">
+    <section className="panel promo-form" id="promotion-form">
       <h2>{promotion ? "Edit promotion" : "New promotion"}</h2>
       <form action={action}>
         {promotion ? <input type="hidden" name="id" value={promotion.id} /> : null}
@@ -35,7 +35,7 @@ export function PromotionForm({ promotion }: { promotion: PromotionRecord | null
             <option value="novel">One novel…</option>
           </select>
         </div>
-        <div className="split">
+        <div className="split promo-window">
           <div className="field">
             <label htmlFor="promo-start">Starts</label>
             <input id="promo-start" name="startsOn" type="date" defaultValue={promotion?.startsOn ?? ""} />
@@ -46,7 +46,7 @@ export function PromotionForm({ promotion }: { promotion: PromotionRecord | null
           </div>
         </div>
         <label className="check">
-          <input type="checkbox" name="active" value="true" defaultChecked={promotion?.active ?? true} /> Active
+          <input type="checkbox" role="switch" className="switch" name="active" value="true" defaultChecked={promotion?.active ?? true} /> Active
         </label>
         {state?.error ? <p className="error">{state.error}</p> : null}
         <button className="btn" type="submit">

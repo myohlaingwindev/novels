@@ -2,9 +2,9 @@ import Link from "next/link";
 import { forbidden, notFound } from "next/navigation";
 import { requireUser } from "@/services/auth/current";
 import { getDatabase } from "@/db/client";
-import { getChapterById } from "@/services/novels/chapters";
+import { getChapterById, listChapters } from "@/services/novels/chapters";
 import { getNovelById } from "@/services/novels/novels";
-import { deleteChapterAction, updateChapterAction } from "@/controllers/write";
+import { updateChapterAction } from "@/controllers/write";
 import { ChapterForm } from "../../../chapter-form";
 
 export default async function EditChapterPage({
@@ -21,32 +21,37 @@ export default async function EditChapterPage({
   const chapter = await getChapterById(await getDatabase(), parsedChapterId);
   if (!novel || !chapter || chapter.novelId !== novel.id) notFound();
   if (novel.ownerId !== user.id) forbidden();
+  const chapters = await listChapters(await getDatabase(), novel.id);
+  const index = chapters.findIndex((item) => item.id === chapter.id);
+  const previous = chapters[index - 1];
+  const next = chapters[index + 1];
   return (
-    <main className="studio">
-      <div className="studio-head">
-        <h1>Edit chapter {chapter.number}</h1>
-        <p>
-          <Link href={`/write/${novel.id}`}>{novel.title}</Link>
-        </p>
-      </div>
+    <main className="studio chapter-editor">
+      <nav className="crumbs" aria-label="Breadcrumb">
+        <Link href="/write">My novels</Link>
+        <span aria-hidden="true">/</span>
+        <Link href={`/write/${novel.id}`}>{novel.title}</Link>
+        <span aria-hidden="true">/</span>
+        <Link href={`/write/${novel.id}/chapters`}>Chapters</Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Edit chapter {chapter.number}</span>
+      </nav>
       <ChapterForm
+        key={chapter.id}
         action={updateChapterAction}
         novelId={novel.id}
         chapterId={chapter.id}
+        heading={`Edit chapter ${chapter.number}`}
+        number={chapter.number}
         title={chapter.title}
         body={chapter.body}
         titleMy={chapter.titleMy}
         bodyMy={chapter.bodyMy}
         hidden={chapter.hidden}
-        submitLabel="Save chapter"
+        updatedAt={chapter.updatedAt}
+        previous={previous && { id: previous.id, number: previous.number }}
+        next={next && { id: next.id, number: next.number }}
       />
-      <form action={deleteChapterAction}>
-        <input type="hidden" name="novelId" value={novel.id} />
-        <input type="hidden" name="chapterId" value={chapter.id} />
-        <button className="btn2" type="submit">
-          Delete chapter
-        </button>
-      </form>
     </main>
   );
 }
