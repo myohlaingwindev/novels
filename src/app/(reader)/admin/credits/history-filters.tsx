@@ -1,5 +1,7 @@
 "use client";
 
+import { Dropdown } from "@/components/dropdown";
+
 export function HistoryFilters({ q, kind }: { q: string; kind: string }) {
   return (
     <form className="admin-filters credit-filters" method="get">
@@ -11,13 +13,19 @@ export function HistoryFilters({ q, kind }: { q: string; kind: string }) {
       </div>
       <div className="field">
         <label htmlFor="credit-type">Type</label>
-        <select id="credit-type" name="kind" defaultValue={kind} onChange={(event) => event.target.form?.requestSubmit()}>
-          <option value="">All types</option>
-          <option value="daily">Daily claim</option>
-          <option value="unlock">Chapter unlock</option>
-          <option value="adjustment">Admin adjustment</option>
-          <option value="promotion">Promotion</option>
-        </select>
+        <Dropdown
+          id="credit-type"
+          name="kind"
+          defaultValue={kind}
+          submitOnChange
+          options={[
+            { value: "", label: "All types" },
+            { value: "daily", label: "Daily claim" },
+            { value: "unlock", label: "Chapter unlock" },
+            { value: "adjustment", label: "Admin adjustment" },
+            { value: "promotion", label: "Promotion" },
+          ]}
+        />
       </div>
       <button className="sr" type="submit">
         Search

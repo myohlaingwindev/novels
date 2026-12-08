@@ -12,6 +12,7 @@ import { listNovelsForLibrary } from "@/services/reading/reading";
 import { reviewStats } from "@/services/reading/reviews";
 import { StateCard } from "@/components/state-card";
 import { DiscoverForm, FilterButton, FilterSheet, SheetClose } from "./discover-form";
+import { Dropdown } from "@/components/dropdown";
 
 type Query = {
   genre?: string | string[];
@@ -117,11 +118,16 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           </fieldset>
           <div className="field">
             <label htmlFor="language">Language</label>
-            <select id="language" name="language" defaultValue={language}>
-              <option value="any">Any</option>
-              <option value="english">English</option>
-              <option value="thai">Thai</option>
-            </select>
+            <Dropdown
+              id="language"
+              name="language"
+              defaultValue={language}
+              options={[
+                { value: "any", label: "Any" },
+                { value: "english", label: "English" },
+                { value: "thai", label: "Thai" },
+              ]}
+            />
           </div>
           <label>
             <input type="checkbox" name="promo" value="1" defaultChecked={promo} /> Has a promotion
@@ -137,11 +143,16 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
             <label className="sr" htmlFor="sort">
               Sort by
             </label>
-            <select id="sort" name="sort" defaultValue={sort}>
-              <option value="newest">Newest</option>
-              <option value="rated">Highest rated</option>
-              <option value="reviewed">Most reviewed</option>
-            </select>
+            <Dropdown
+              id="sort"
+              name="sort"
+              defaultValue={sort}
+              options={[
+                { value: "newest", label: "Newest" },
+                { value: "rated", label: "Highest rated" },
+                { value: "reviewed", label: "Most reviewed" },
+              ]}
+            />
             <button className="btn" type="submit">
               Search
             </button>

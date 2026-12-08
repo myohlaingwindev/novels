@@ -1,5 +1,7 @@
 "use client";
 
+import { Dropdown } from "@/components/dropdown";
+
 export function ChapterFilters({
   q,
   range,
@@ -11,7 +13,6 @@ export function ChapterFilters({
   status: string;
   ranges: { value: string; label: string }[];
 }) {
-  const submit = (event: React.ChangeEvent<HTMLSelectElement>) => event.target.form?.requestSubmit();
   return (
     <form className="chapter-filters" method="get">
       <label className="sr" htmlFor="chapter-search">
@@ -21,22 +22,27 @@ export function ChapterFilters({
       <label className="sr" htmlFor="chapter-range">
         Chapter range
       </label>
-      <select id="chapter-range" name="range" defaultValue={range} onChange={submit}>
-        <option value="">All chapters</option>
-        {ranges.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <Dropdown
+        id="chapter-range"
+        name="range"
+        defaultValue={range}
+        submitOnChange
+        options={[{ value: "", label: "All chapters" }, ...ranges]}
+      />
       <label className="sr" htmlFor="chapter-status">
         Status
       </label>
-      <select id="chapter-status" name="status" defaultValue={status} onChange={submit}>
-        <option value="">All statuses</option>
-        <option value="published">Published</option>
-        <option value="draft">Draft</option>
-      </select>
+      <Dropdown
+        id="chapter-status"
+        name="status"
+        defaultValue={status}
+        submitOnChange
+        options={[
+          { value: "", label: "All statuses" },
+          { value: "published", label: "Published" },
+          { value: "draft", label: "Draft" },
+        ]}
+      />
       <button className="sr" type="submit">
         Search
       </button>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { Dropdown } from "@/components/dropdown";
 
 function subscribe(notify: () => void) {
   window.addEventListener("hashchange", notify);
@@ -36,11 +37,17 @@ export function SavedSort({ sort }: { sort: string }) {
       <label className="sr" htmlFor="sort">
         Sort saved novels
       </label>
-      <select id="sort" name="sort" defaultValue={sort} onChange={(event) => event.target.form?.requestSubmit()}>
-        <option value="added">Recently added</option>
-        <option value="updated">Recently updated</option>
-        <option value="title">Title A–Z</option>
-      </select>
+      <Dropdown
+        id="sort"
+        name="sort"
+        defaultValue={sort}
+        submitOnChange
+        options={[
+          { value: "added", label: "Recently added" },
+          { value: "updated", label: "Recently updated" },
+          { value: "title", label: "Title A–Z" },
+        ]}
+      />
       <button className="sr" type="submit">
         Sort
       </button>

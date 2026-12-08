@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import type { FormState } from "@/controllers/auth";
 import type { PromotionRecord } from "@/services/credits/promotions";
 import { savePromotionAction } from "@/controllers/admin/promotions";
+import { Dropdown } from "@/components/dropdown";
 
 export function PromotionForm({ promotion }: { promotion: PromotionRecord | null }) {
   const [state, action] = useActionState(savePromotionAction, null as FormState);
@@ -18,11 +19,16 @@ export function PromotionForm({ promotion }: { promotion: PromotionRecord | null
         </div>
         <div className="field">
           <label htmlFor="promo-type">Type</label>
-          <select id="promo-type" name="kind" defaultValue={promotion?.kind ?? "bonus"}>
-            <option value="bonus">Bonus credits</option>
-            <option value="free">Free chapters</option>
-            <option value="code">Promo code</option>
-          </select>
+          <Dropdown
+            id="promo-type"
+            name="kind"
+            defaultValue={promotion?.kind ?? "bonus"}
+            options={[
+              { value: "bonus", label: "Bonus credits" },
+              { value: "free", label: "Free chapters" },
+              { value: "code", label: "Promo code" },
+            ]}
+          />
         </div>
         <div className="field">
           <label htmlFor="promo-value">Value</label>
@@ -30,10 +36,15 @@ export function PromotionForm({ promotion }: { promotion: PromotionRecord | null
         </div>
         <div className="field">
           <label htmlFor="promo-scope">Applies to</label>
-          <select id="promo-scope" name="scope" defaultValue={promotion?.scope ?? "all"}>
-            <option value="all">All novels</option>
-            <option value="novel">One novel…</option>
-          </select>
+          <Dropdown
+            id="promo-scope"
+            name="scope"
+            defaultValue={promotion?.scope ?? "all"}
+            options={[
+              { value: "all", label: "All novels" },
+              { value: "novel", label: "One novel…" },
+            ]}
+          />
         </div>
         <div className="split promo-window">
           <div className="field">

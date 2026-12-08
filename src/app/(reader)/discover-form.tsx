@@ -21,7 +21,7 @@ export function DiscoverForm({ children }: { children: ReactNode }) {
   }, [open]);
   return (
     <SheetContext.Provider value={{ open, setOpen }}>
-      <form className={open ? "discover is-sheet-open" : "discover"} method="get">
+      <form className={open ? "discover is-sheet-open" : "discover"} method="get" onSubmit={() => setOpen(false)}>
         {children}
       </form>
     </SheetContext.Provider>

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LiveList } from "@/components/live-list";
 import { requireUser } from "@/services/auth/current";
 import { creditBalance } from "@/services/credits/ledger";
 import { getDatabase } from "@/db/client";
@@ -12,7 +13,7 @@ export default async function ReaderLayout({ children }: { children: ReactNode }
   return (
     <>
       <Header user={user} balance={balance} />
-      {children}
+      <LiveList>{children}</LiveList>
       <SiteFooter />
       <BottomNav user={user} />
     </>

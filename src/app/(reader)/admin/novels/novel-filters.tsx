@@ -1,5 +1,7 @@
 "use client";
 
+import { Dropdown } from "@/components/dropdown";
+
 export function NovelFilters({
   q,
   status,
@@ -23,25 +25,30 @@ export function NovelFilters({
         <label className="sr" htmlFor="novel-status">
           Status
         </label>
-        <select id="novel-status" name="status" defaultValue={status} onChange={(event) => event.target.form?.requestSubmit()}>
-          <option value="">All statuses</option>
-          <option value="published">Published</option>
-          <option value="draft">Draft</option>
-          <option value="unpublished">Unpublished</option>
-        </select>
+        <Dropdown
+          id="novel-status"
+          name="status"
+          defaultValue={status}
+          submitOnChange
+          options={[
+            { value: "", label: "All statuses" },
+            { value: "published", label: "Published" },
+            { value: "draft", label: "Draft" },
+            { value: "unpublished", label: "Unpublished" },
+          ]}
+        />
       </div>
       <div className="field">
         <label className="sr" htmlFor="novel-genre">
           Genre
         </label>
-        <select id="novel-genre" name="genre" defaultValue={genre} onChange={(event) => event.target.form?.requestSubmit()}>
-          <option value="">All genres</option>
-          {genres.map((item) => (
-            <option key={item.slug} value={item.slug}>
-              {item.label}
-            </option>
-          ))}
-        </select>
+        <Dropdown
+          id="novel-genre"
+          name="genre"
+          defaultValue={genre}
+          submitOnChange
+          options={[{ value: "", label: "All genres" }, ...genres.map((item) => ({ value: item.slug, label: item.label }))]}
+        />
       </div>
       <button className="sr" type="submit">
         Search

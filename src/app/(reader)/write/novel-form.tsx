@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import type { FormState } from "@/controllers/auth";
 import { genreLabel, genreLabels } from "@/services/novels/genre-label";
 import { coverColor } from "@/services/reading/cover";
+import { Dropdown } from "@/components/dropdown";
 
 export function NovelForm({
   action,
@@ -114,16 +115,16 @@ export function NovelForm({
           </div>
           <div className="field">
             <label htmlFor="language">Language</label>
-            <select
-              className="select-in"
+            <Dropdown
               id="language"
               name="language"
               value={languageValue}
-              onChange={(event) => setLanguageValue(event.target.value)}
-            >
-              <option value="english">English</option>
-              <option value="thai">Thai</option>
-            </select>
+              onChange={setLanguageValue}
+              options={[
+                { value: "english", label: "English" },
+                { value: "thai", label: "Thai" },
+              ]}
+            />
           </div>
         </div>
         <div className="split">

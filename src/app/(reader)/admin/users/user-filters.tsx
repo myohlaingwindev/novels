@@ -1,5 +1,7 @@
 "use client";
 
+import { Dropdown } from "@/components/dropdown";
+
 export function UserFilters({ q, role }: { q: string; role: string }) {
   return (
     <form className="admin-filters user-filters" method="get">
@@ -13,12 +15,18 @@ export function UserFilters({ q, role }: { q: string; role: string }) {
         Filter by role
       </label>
       <div className="field">
-        <select id="user-role" name="role" defaultValue={role} onChange={(event) => event.target.form?.requestSubmit()}>
-          <option value="">All roles</option>
-          <option value="user">Reader</option>
-          <option value="author">Author</option>
-          <option value="admin">Admin</option>
-        </select>
+        <Dropdown
+          id="user-role"
+          name="role"
+          defaultValue={role}
+          submitOnChange
+          options={[
+            { value: "", label: "All roles" },
+            { value: "user", label: "Reader" },
+            { value: "author", label: "Author" },
+            { value: "admin", label: "Admin" },
+          ]}
+        />
       </div>
       <button className="sr" type="submit">
         Search

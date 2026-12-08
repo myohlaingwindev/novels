@@ -5,6 +5,7 @@ import { useActionState, useRef, useState, useSyncExternalStore } from "react";
 import { ChapterArticle } from "@/components/reading/chapter-view";
 import type { FormState } from "@/controllers/auth";
 import { deleteChapterAction, grabChapterAction } from "@/controllers/write";
+import { Dropdown } from "@/components/dropdown";
 
 type Step = { id: number; number: number } | undefined;
 
@@ -295,16 +296,16 @@ export function ChapterForm({
                 <label className="sr" htmlFor="chapter-language">
                   Chapter language
                 </label>
-                {/* Not part of the form: it only picks which text is shown. */}
-                <select
+                {/* No name, so it is not part of the form: it only picks which text is shown. */}
+                <Dropdown
                   id="chapter-language"
-                  form="chapter-language-view"
                   value={language}
-                  onChange={(event) => setLanguage(event.target.value === "en" ? "en" : "my")}
-                >
-                  <option value="en">English</option>
-                  <option value="my">Burmese</option>
-                </select>
+                  onChange={(next) => setLanguage(next === "en" ? "en" : "my")}
+                  options={[
+                    { value: "en", label: "English" },
+                    { value: "my", label: "Burmese" },
+                  ]}
+                />
                 <span className="hint">Readers see the Burmese text. English is for your own notes.</span>
               </div>
             </div>

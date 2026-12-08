@@ -5,6 +5,7 @@ import type { FormState } from "@/controllers/auth";
 import type { GenreRecord } from "@/services/novels/genre";
 import { genreTree } from "@/services/novels/genre-label";
 import { addGenreAdminAction, deleteGenreAdminAction, moveGenreAdminAction, updateGenreAdminAction } from "@/controllers/admin/genres";
+import { Dropdown } from "@/components/dropdown";
 
 export type AdminGenre = GenreRecord & { novels: number };
 
@@ -143,14 +144,13 @@ function ParentField({
   return (
     <div className="field">
       <label htmlFor={id}>Parent genre</label>
-      <select id={id} name="parentSlug" defaultValue={value} disabled={disabled}>
-        <option value="">None (top level)</option>
-        {options.map((option) => (
-          <option key={option.id} value={option.slug}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <Dropdown
+        id={id}
+        name="parentSlug"
+        defaultValue={value}
+        disabled={disabled}
+        options={[{ value: "", label: "None (top level)" }, ...options.map((option) => ({ value: option.slug, label: option.label }))]}
+      />
     </div>
   );
 }

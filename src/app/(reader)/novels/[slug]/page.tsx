@@ -17,6 +17,7 @@ import { coverColor } from "@/services/reading/cover";
 import { ReviewBox } from "./review-box";
 import { ShareButton } from "./share-button";
 import { StateCard } from "@/components/state-card";
+import { Dropdown } from "@/components/dropdown";
 
 export default async function NovelPage({
   params,
@@ -100,7 +101,7 @@ export default async function NovelPage({
                 {detail.continueNumber !== null ? "Continue" : "Start reading"}
               </Link>
             ) : null}
-            <FavoriteButton saved={saved} novelId={detail.novel.id} slug={detail.novel.slug} text />
+            <FavoriteButton saved={saved} novelId={detail.novel.id} slug={detail.novel.slug} />
             <ShareButton title={detail.novel.title} />
           </div>
           {detail.novel.description ? <p className="synopsis">{detail.novel.description}</p> : null}
@@ -126,22 +127,27 @@ export default async function NovelPage({
               <label className="sr" htmlFor="chapter-order">
                 Sort chapters
               </label>
-              <select id="chapter-order" name="order" defaultValue={order}>
-                <option value="newest">Newest first</option>
-                <option value="oldest">Oldest first</option>
-              </select>
+              <Dropdown
+                id="chapter-order"
+                name="order"
+                defaultValue={order}
+                options={[
+                  { value: "newest", label: "Newest first" },
+                  { value: "oldest", label: "Oldest first" },
+                ]}
+              />
               {window.pages > 1 ? (
                 <>
                   <label className="sr" htmlFor="chapter-range">
                     Chapter range
                   </label>
-                  <select id="chapter-range" name="page" key={window.page} defaultValue={window.page}>
-                    {ranges.map((range) => (
-                      <option key={range.page} value={range.page}>
-                        Chapters {range.first}–{range.last}
-                      </option>
-                    ))}
-                  </select>
+                  <Dropdown
+                    id="chapter-range"
+                    name="page"
+                    defaultValue={String(window.page)}
+                    key={window.page}
+                    options={ranges.map((range) => ({ value: String(range.page), label: `Chapters ${range.first}–${range.last}` }))}
+                  />
                 </>
               ) : null}
               <label className="sr" htmlFor="chapter-jump">
@@ -304,13 +310,12 @@ export default async function NovelPage({
                   <label className="sr" htmlFor={`reason-${review.id}`}>
                     Report reason
                   </label>
-                  <select id={`reason-${review.id}`} name="reason" defaultValue="spam">
-                    {reviewReasons().map((reason) => (
-                      <option key={reason.id} value={reason.id}>
-                        {reason.label}
-                      </option>
-                    ))}
-                  </select>
+                  <Dropdown
+                    id={`reason-${review.id}`}
+                    name="reason"
+                    defaultValue={"spam"}
+                    options={reviewReasons().map((reason) => ({ value: reason.id, label: reason.label }))}
+                  />
                   <button className="btn2" type="submit">
                     Send report
                   </button>

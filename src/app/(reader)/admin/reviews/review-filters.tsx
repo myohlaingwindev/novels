@@ -1,5 +1,7 @@
 "use client";
 
+import { Dropdown } from "@/components/dropdown";
+
 export function ReviewFilters({ tab, q, rating }: { tab: string; q: string; rating: string }) {
   return (
     <form className="admin-filters moderation-filters" method="get">
@@ -12,14 +14,20 @@ export function ReviewFilters({ tab, q, rating }: { tab: string; q: string; rati
       </div>
       <div className="field">
         <label htmlFor="review-rating">Rating</label>
-        <select id="review-rating" name="rating" defaultValue={rating} onChange={(event) => event.target.form?.requestSubmit()}>
-          <option value="">Any rating</option>
-          <option value="1">1 star</option>
-          <option value="2">2 stars</option>
-          <option value="3">3 stars</option>
-          <option value="4">4 stars</option>
-          <option value="5">5 stars</option>
-        </select>
+        <Dropdown
+          id="review-rating"
+          name="rating"
+          defaultValue={rating}
+          submitOnChange
+          options={[
+            { value: "", label: "Any rating" },
+            { value: "1", label: "1 star" },
+            { value: "2", label: "2 stars" },
+            { value: "3", label: "3 stars" },
+            { value: "4", label: "4 stars" },
+            { value: "5", label: "5 stars" },
+          ]}
+        />
       </div>
       <button className="sr" type="submit">
         Search
