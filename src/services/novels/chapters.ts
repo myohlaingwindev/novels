@@ -57,25 +57,34 @@ export async function getChapterByNumber(db: AppDb, novelId: number, number: num
   return row ? toChapter(row) : null;
 }
 
+async function numberIsFree(db: AppDb, novelId: number, number: number, chapterId?: number) {
+  if (!Number.isInteger(number) || number < 1) return false;
+  const row = await db.chapter.findUnique({ where: { novelId_number: { novelId, number } }, select: { id: true } });
+  return !row || Number(row.id) === chapterId;
+}
+
 export async function createChapter(
   db: AppDb,
   actor: Actor,
   novelId: number,
   input: ChapterInput,
 ): Promise<
-  { ok: true; chapter: Chapter } | { ok: false; error: "forbidden" | "missing" | "burmeseBody" }
+  { ok: true; chapter: Chapter } | { ok: false; error: "forbidden" | "missing" | "burmeseBody" | "number" }
 > {
   const owned = await ownNovel(db, actor, novelId);
   if (!owned.ok) return owned;
   const title = input.title.trim();
   const titleMy = input.titleMy.trim();
   if (input.hidden === false && input.bodyMy.trim().length === 0) return { ok: false, error: "burmeseBody" };
+  if (input.number !== undefined && !(await numberIsFree(db, novelId, input.number))) {
+    return { ok: false, error: "number" };
+  }
   const highest = await db.chapter.aggregate({ where: { novelId }, _max: { number: true } });
   const now = Date.now();
   const row = await db.chapter.create({
     data: {
       novelId,
-      number: (highest._max.number ?? 0) + 1,
+      number: input.number ?? (highest._max.number ?? 0) + 1,
       title,
       body: input.body,
       titleMy,
@@ -95,7 +104,7 @@ export async function updateChapter(
   chapterId: number,
   input: ChapterInput,
 ): Promise<
-  { ok: true; chapter: Chapter } | { ok: false; error: "forbidden" | "missing" | "burmeseBody" }
+  { ok: true; chapter: Chapter } | { ok: false; error: "forbidden" | "missing" | "burmeseBody" | "number" }
 > {
   const current = await getChapterById(db, chapterId);
   if (!current) return { ok: false, error: "missing" };
@@ -104,12 +113,76 @@ export async function updateChapter(
   const title = input.title.trim();
   const titleMy = input.titleMy.trim();
   if (input.hidden === false && input.bodyMy.trim().length === 0) return { ok: false, error: "burmeseBody" };
+  const number = input.number ?? current.number;
+  if (number !== current.number && !(await numberIsFree(db, current.novelId, number, chapterId))) {
+    return { ok: false, error: "number" };
+  }
   const row = await db.chapter.update({
     where: { id: chapterId },
-    data: { title, body: input.body, titleMy, bodyMy: input.bodyMy, hidden: input.hidden, updatedAt: Date.now() },
+    data: { number, title, body: input.body, titleMy, bodyMy: input.bodyMy, hidden: input.hidden, updatedAt: Date.now() },
   });
   forget(libraryCatalogKey);
   return { ok: true, chapter: toChapter(row) };
+}
+
+// Swaps the numbers of a chapter and its neighbour. The first and last chapters stay where they are.
+export async function moveChapter(
+  db: AppDb,
+  actor: Actor,
+  chapterId: number,
+  direction: "up" | "down",
+): Promise<{ ok: true } | { ok: false; error: "forbidden" | "missing" }> {
+  const current = await getChapterById(db, chapterId);
+  if (!current) return { ok: false, error: "missing" };
+  const owned = await ownNovel(db, actor, current.novelId);
+  if (!owned.ok) return owned;
+  const neighbour = await db.chapter.findFirst({
+    where: { novelId: current.novelId, number: direction === "up" ? { lt: current.number } : { gt: current.number } },
+    orderBy: { number: direction === "up" ? "desc" : "asc" },
+    select: { id: true, number: true },
+  });
+  if (!neighbour) return { ok: true };
+  // Numbers are unique per novel, so one chapter steps out of the way first.
+  await db.$transaction([
+    db.chapter.update({ where: { id: current.id }, data: { number: -current.number } }),
+    db.chapter.update({ where: { id: neighbour.id }, data: { number: current.number } }),
+    db.chapter.update({ where: { id: current.id }, data: { number: neighbour.number } }),
+  ]);
+  forget(libraryCatalogKey);
+  return { ok: true };
+}
+
+// A chapter with no Burmese body cannot be published; it stays a draft and is counted in `skipped`.
+export async function setChaptersHidden(
+  db: AppDb,
+  actor: Actor,
+  novelId: number,
+  chapterIds: number[],
+  hidden: boolean,
+): Promise<{ ok: true; skipped: number } | { ok: false; error: "forbidden" | "missing" }> {
+  const owned = await ownNovel(db, actor, novelId);
+  if (!owned.ok) return owned;
+  const rows = await db.chapter.findMany({
+    where: { novelId, id: { in: chapterIds } },
+    select: { id: true, bodyMy: true },
+  });
+  const ready = rows.filter((row) => hidden || row.bodyMy.trim().length > 0).map((row) => row.id);
+  await db.chapter.updateMany({ where: { id: { in: ready } }, data: { hidden, updatedAt: Date.now() } });
+  forget(libraryCatalogKey);
+  return { ok: true, skipped: rows.length - ready.length };
+}
+
+export async function deleteChapters(
+  db: AppDb,
+  actor: Actor,
+  novelId: number,
+  chapterIds: number[],
+): Promise<{ ok: true } | { ok: false; error: "forbidden" | "missing" }> {
+  const owned = await ownNovel(db, actor, novelId);
+  if (!owned.ok) return owned;
+  await db.chapter.deleteMany({ where: { novelId, id: { in: chapterIds } } });
+  forget(libraryCatalogKey);
+  return { ok: true };
 }
 
 export async function deleteChapter(

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 
 type FontSize = "small" | "default" | "large";
@@ -48,6 +48,10 @@ export function readReaderLayout(read: (key: string) => string | null): {
   };
 }
 
+// Runs while the browser parses a full page load, so saved settings apply before
+// the first paint instead of flashing the defaults until React hydrates.
+export const readerPrefsScript = `(function(){try{var d=document.currentScript.parentElement.dataset;[["theme","novels-theme",["sepia","dark"]],["font","novels-font-size",["small","large"]],["spacing","novels-line-spacing",["compact","relaxed"]],["face","novels-font-face",["sans"]]].forEach(function(p){var v=localStorage.getItem(p[1]);if(p[2].indexOf(v)>-1)d[p[0]]=v})}catch(e){}})()`;
+
 export function stepFontSize(current: FontSize, direction: -1 | 1): FontSize {
   const index = fontSizes.indexOf(current);
   const next = index + direction;
@@ -75,7 +79,8 @@ export function ReaderChrome({
   const [open, setOpen] = useState(false);
   const percent = chapterCount > 0 ? Math.round((chapterPosition / chapterCount) * 100) : 0;
 
-  useEffect(() => {
+  // In-app navigation does not run the script, so this must also happen before paint.
+  useLayoutEffect(() => {
     const read = (key: string) => localStorage.getItem(key);
     const prefs = readReaderPrefs(read);
     const layout = readReaderLayout(read);
@@ -100,7 +105,13 @@ export function ReaderChrome({
   }
 
   return (
-    <div className="reader" data-font={fontSize} data-theme={theme} data-spacing={spacing} data-face={face}>
+    <div className="reader" data-font={fontSize} data-theme={theme} data-spacing={spacing} data-face={face} suppressHydrationWarning>
+      {/* React never runs a script it renders on the client; text/plain also stops its dev warning. */}
+      <script
+        type={typeof window === "undefined" ? "text/javascript" : "text/plain"}
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: readerPrefsScript }}
+      />
       <header className="reader-bar">
         <div className="reader-bar-row">
           <Link className="reader-back" href={`/novels/${novelSlug}`}>

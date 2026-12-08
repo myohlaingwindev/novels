@@ -4,6 +4,8 @@ export type ChapterInput = {
   titleMy: string;
   bodyMy: string;
   hidden: boolean;
+  // Left out, a new chapter takes the next number and an edited chapter keeps its own.
+  number?: number;
 };
 
 export type Chapter = {
@@ -38,7 +40,7 @@ export type ChapterText = {
 
 export type IncomingChapterResult =
   | { ok: true; chapter: Chapter }
-  | { ok: false; error: "unauthorized" | "missing" | "forbidden" | "burmeseBody" };
+  | { ok: false; error: "unauthorized" | "missing" | "forbidden" | "burmeseBody" | "number" };
 
 export type ReadChapterResult = ({ ok: true } & ChapterText) | { ok: false; error: "missing" };
 

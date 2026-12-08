@@ -33,11 +33,18 @@ export async function setFavorite(
 export async function listFavorites(db: AppDb, userId: number) {
   const [library, saved] = await Promise.all([
     listNovelsForLibrary(db, userId),
-    db.favorite.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, select: { novelId: true } }),
+    db.favorite.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      select: { novelId: true, createdAt: true },
+    }),
   ]);
   const byId = new Map(library.map((novel) => [novel.id, novel]));
   return saved.flatMap((row) => {
     const novel = byId.get(Number(row.novelId));
-    return novel ? [novel] : [];
+    if (!novel) return [];
+    // New means added after the reader last read the novel, or after saving it.
+    const seenAt = Math.max(Number(row.createdAt), novel.progressUpdatedAt ?? 0);
+    return [{ ...novel, hasNewChapter: novel.latestChapterAt > seenAt }];
   });
 }

@@ -5,6 +5,7 @@ import { getDatabase } from "@/db/client";
 import { Pager } from "../pager";
 import { AdminShell } from "../shell";
 import { CreditForms } from "./forms";
+import { HistoryFilters } from "./history-filters";
 
 export const metadata = { title: "Credits – Novelle Admin" };
 
@@ -38,71 +39,55 @@ export default async function CreditsAdminPage({
       </div>
       <CreditForms rules={rules} />
       <h2 className="admin-subhead">Credit history</h2>
-      <form className="admin-filters" method="get">
-        <label className="sr" htmlFor="credit-search">
-          Search
-        </label>
-        <div className="grow">
-          <input id="credit-search" name="q" type="search" defaultValue={q} placeholder="Search by user email" />
-        </div>
-        <div className="field">
-          <label htmlFor="credit-type">Type</label>
-          <select id="credit-type" name="kind" defaultValue={kind}>
-            <option value="">All types</option>
-            <option value="daily">Daily claim</option>
-            <option value="unlock">Chapter unlock</option>
-            <option value="adjustment">Admin adjustment</option>
-            <option value="promotion">Promotion</option>
-          </select>
-        </div>
-      </form>
-      <div className="user-table">
-        <div className="user-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Date</th>
-                <th scope="col">User</th>
-                <th scope="col">Type</th>
-                <th scope="col">Amount</th>
-                <th scope="col">Note</th>
-                <th scope="col">By</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.rows.length === 0 ? (
+      <HistoryFilters key={`${q}-${kind}`} q={q} kind={kind} />
+      {history.rows.length === 0 ? (
+        <p>{q || kind ? "No entries match." : "No credit history yet."}</p>
+      ) : (
+        <div className="user-table credit-table">
+          <div className="user-scroll">
+            <table>
+              <thead>
                 <tr>
-                  <td colSpan={6}>No credit history yet.</td>
+                  <th scope="col">Date</th>
+                  <th scope="col">User</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col">Note</th>
+                  <th scope="col">By</th>
                 </tr>
-              ) : (
-                history.rows.map((row) => (
+              </thead>
+              <tbody>
+                {history.rows.map((row) => (
                   <tr key={row.id}>
-                    <td>{when(row.createdAt)}</td>
-                    <td>{row.email}</td>
-                    <td>
+                    <td className="entry-date">{when(row.createdAt)}</td>
+                    <td className="entry-user">{row.email}</td>
+                    <td className="entry-type">
                       <span className="pill">{creditKindLabel(row.kind)}</span>
                     </td>
-                    <td>
+                    <td className="entry-amount">
                       <b className={row.amount < 0 ? "minus" : "plus"}>
-                        {row.amount > 0 ? `+${row.amount}` : row.amount}
+                        {row.amount > 0 ? `+${row.amount}` : `−${Math.abs(row.amount)}`}
                       </b>
                     </td>
-                    <td>{row.note || "—"}</td>
-                    <td>{row.actor}</td>
+                    <td className="entry-note">{row.note || "—"}</td>
+                    <td className="entry-actor">
+                      <span className="entry-by">By </span>
+                      {row.actor}
+                    </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
       <Pager
         page={history.page}
         pageSize={history.pageSize}
         total={history.total}
         path="/admin/credits"
         query={{ q, kind }}
-        noun="entries"
+        noun={history.total === 1 ? "entry" : "entries"}
       />
     </AdminShell>
   );

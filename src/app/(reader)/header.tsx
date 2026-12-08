@@ -50,15 +50,19 @@ export function Header({ user, balance }: { user: PublicUser; balance: number })
           >
             {balance} {balance === 1 ? "credit" : "credits"}
           </Link>
-          <div className="nav-account">
-            <span className="signed-in">{name}</span>
-            <span className="avatar avatar-sm" aria-hidden="true">
+          <details className="account-menu" key={path}>
+            <summary className="avatar avatar-sm" aria-label={`Account: ${name}`}>
               {authorInitials(name)}
-            </span>
-            <form className="nav-logout" action={logoutAction}>
-              <button type="submit">Log out</button>
-            </form>
-          </div>
+            </summary>
+            <div className="account-panel">
+              <span>{name}</span>
+              <form action={logoutAction}>
+                <button className="btn2" type="submit">
+                  Log out
+                </button>
+              </form>
+            </div>
+          </details>
           <button
             type="button"
             className="menu-button"

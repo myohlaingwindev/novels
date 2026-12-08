@@ -1,6 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { setAdminByEmail, signUp } from "@/services/auth/users";
-import { createChapter, deleteChapter, listChapters, updateChapter } from "@/services/novels/chapters";
+import {
+  createChapter,
+  deleteChapter,
+  deleteChapters,
+  listChapters,
+  moveChapter,
+  setChaptersHidden,
+  updateChapter,
+} from "@/services/novels/chapters";
 import { createNovel } from "@/services/novels/novels";
 import { chapterInput, novelInput, testDb } from "./helpers";
 
@@ -47,6 +55,59 @@ describe("chapters", () => {
       error: "forbidden",
     });
     expect(await listChapters(db, novelId)).toHaveLength(1);
+  });
+
+  test("moves a chapter past its neighbour and leaves the ends alone", async () => {
+    const { db, actor, novelId } = await writer();
+    for (const title of ["A", "B", "C"]) await createChapter(db, actor, novelId, chapterInput({ title }));
+    const [first, , third] = await listChapters(db, novelId);
+    await moveChapter(db, actor, third.id, "up");
+    await moveChapter(db, actor, first.id, "up");
+    expect((await listChapters(db, novelId)).map((chapter) => [chapter.number, chapter.title])).toEqual([
+      [1, "A"],
+      [2, "C"],
+      [3, "B"],
+    ]);
+  });
+
+  test("publishes only the selected chapters that have Burmese text", async () => {
+    const { db, actor, novelId } = await writer();
+    await createChapter(db, actor, novelId, chapterInput({ title: "A", bodyMy: "တစ်" }));
+    await createChapter(db, actor, novelId, chapterInput({ title: "B" }));
+    await createChapter(db, actor, novelId, chapterInput({ title: "C", bodyMy: "သုံး" }));
+    const ids = (await listChapters(db, novelId)).slice(0, 2).map((chapter) => chapter.id);
+    expect(await setChaptersHidden(db, actor, novelId, ids, false)).toEqual({ ok: true, skipped: 1 });
+    expect((await listChapters(db, novelId)).map((chapter) => chapter.hidden)).toEqual([false, true, true]);
+  });
+
+  test("deletes the selected chapters, and only for the owner", async () => {
+    const { db, actor, novelId } = await writer();
+    for (const title of ["A", "B", "C"]) await createChapter(db, actor, novelId, chapterInput({ title }));
+    const ids = (await listChapters(db, novelId)).slice(0, 2).map((chapter) => chapter.id);
+    const other = await signUp(db, { email: "other@example.com", password: "password1" });
+    if (!other.ok) throw new Error(other.error);
+    expect(await deleteChapters(db, { ...other.user, role: "author" }, novelId, ids)).toEqual({
+      ok: false,
+      error: "forbidden",
+    });
+    expect(await deleteChapters(db, actor, novelId, ids)).toEqual({ ok: true });
+    expect((await listChapters(db, novelId)).map((chapter) => chapter.title)).toEqual(["C"]);
+  });
+
+  test("changes a chapter number, but never to one already used", async () => {
+    const { db, actor, novelId } = await writer();
+    await createChapter(db, actor, novelId, chapterInput({ title: "A" }));
+    const second = await createChapter(db, actor, novelId, chapterInput({ title: "B" }));
+    if (!second.ok) throw new Error("create failed");
+    for (const number of [1, 0, 1.5]) {
+      expect(await updateChapter(db, actor, second.chapter.id, { ...chapterInput(), number })).toEqual({
+        ok: false,
+        error: "number",
+      });
+    }
+    expect(await createChapter(db, actor, novelId, { ...chapterInput(), number: 2 })).toEqual({ ok: false, error: "number" });
+    await updateChapter(db, actor, second.chapter.id, { ...chapterInput({ title: "B" }), number: 7 });
+    expect((await listChapters(db, novelId)).map((chapter) => chapter.number)).toEqual([1, 7]);
   });
 
   test("a new chapter starts hidden", async () => {

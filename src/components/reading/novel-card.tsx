@@ -7,11 +7,13 @@ export function NovelCard({
   kicker,
   promo = false,
   rating,
+  showChapters = true,
 }: {
   novel: { slug: string; title: string; originAuthor: string; authorName: string; chapterCount: number };
   kicker: string;
   promo?: boolean;
   rating?: { average: number; reviewCount: number };
+  showChapters?: boolean;
 }) {
   return (
     <Link className="card" href={`/novels/${novel.slug}`}>
@@ -21,10 +23,12 @@ export function NovelCard({
         <div className="card-meta">
           <CreditLines originAuthor={novel.originAuthor} penName={novel.authorName} />
         </div>
-        <div className="card-chapters">
-          {rating && rating.reviewCount > 0 ? `★ ${rating.average.toFixed(1)} · ` : null}
-          {novel.chapterCount} {novel.chapterCount === 1 ? "chapter" : "chapters"}
-        </div>
+        {showChapters ? (
+          <div className="card-chapters">
+            {rating && rating.reviewCount > 0 ? `★ ${rating.average.toFixed(1)} · ` : null}
+            {novel.chapterCount} {novel.chapterCount === 1 ? "chapter" : "chapters"}
+          </div>
+        ) : null}
       </div>
     </Link>
   );

@@ -22,6 +22,8 @@ export async function moderateReviewAction(formData: FormData): Promise<void> {
   if (tab) params.set("tab", tab);
   if (q) params.set("q", q);
   if (rating) params.set("rating", rating);
+  const page = String(formData.get("page") ?? "");
+  if (page) params.set("page", page);
   const search = params.toString();
   redirect(search ? `/admin/reviews?${search}` : "/admin/reviews");
 }

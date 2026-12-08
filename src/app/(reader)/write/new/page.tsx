@@ -13,7 +13,18 @@ export default async function NewNovelPage() {
     <main className="studio">
       <div className="studio-head">
         <h1>Publish a novel</h1>
-        <p>Add the English notes and the Burmese text readers see. A draft stays out of the library.</p>
+        <p>Add your story details, then the first chapter. A draft stays out of the library.</p>
+        <ol className="steps">
+          <li aria-current="step">
+            <b>1</b>Details
+          </li>
+          <li>
+            <b>2</b>First chapter
+          </li>
+          <li>
+            <b>3</b>Review &amp; publish
+          </li>
+        </ol>
       </div>
       <div className="publish">
         <NovelForm

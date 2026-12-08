@@ -4,7 +4,7 @@ import { requireUser } from "@/services/auth/current";
 import { getDatabase } from "@/db/client";
 import { getChapterById, listChapters } from "@/services/novels/chapters";
 import { getNovelById } from "@/services/novels/novels";
-import { deleteChapterAction, updateChapterAction } from "@/controllers/write";
+import { updateChapterAction } from "@/controllers/write";
 import { ChapterForm } from "../../../chapter-form";
 
 export default async function EditChapterPage({
@@ -26,55 +26,32 @@ export default async function EditChapterPage({
   const previous = chapters[index - 1];
   const next = chapters[index + 1];
   return (
-    <main className="studio">
+    <main className="studio chapter-editor">
       <nav className="crumbs" aria-label="Breadcrumb">
         <Link href="/write">My novels</Link>
         <span aria-hidden="true">/</span>
-        <Link href={`/write/${novel.id}#chapters`}>{novel.title}</Link>
+        <Link href={`/write/${novel.id}`}>{novel.title}</Link>
+        <span aria-hidden="true">/</span>
+        <Link href={`/write/${novel.id}/chapters`}>Chapters</Link>
         <span aria-hidden="true">/</span>
         <span aria-current="page">Edit chapter {chapter.number}</span>
       </nav>
-      <div className="studio-head">
-        <h1>Edit chapter {chapter.number}</h1>
-        <p>
-          <span className={chapter.hidden ? "pill" : "pill pill-ok"}>{chapter.hidden ? "Draft" : "Published"}</span>
-        </p>
-      </div>
       <ChapterForm
         key={chapter.id}
         action={updateChapterAction}
         novelId={novel.id}
         chapterId={chapter.id}
+        heading={`Edit chapter ${chapter.number}`}
+        number={chapter.number}
         title={chapter.title}
         body={chapter.body}
         titleMy={chapter.titleMy}
         bodyMy={chapter.bodyMy}
         hidden={chapter.hidden}
-        submitLabel="Save chapter"
+        updatedAt={chapter.updatedAt}
+        previous={previous && { id: previous.id, number: previous.number }}
+        next={next && { id: next.id, number: next.number }}
       />
-      <nav className="chapter-steps" aria-label="Other chapters">
-        {previous ? (
-          <Link className="btn2" href={`/write/${novel.id}/chapters/${previous.id}`}>
-            ← Chapter {previous.number}
-          </Link>
-        ) : (
-          <span />
-        )}
-        {next ? (
-          <Link className="btn2" href={`/write/${novel.id}/chapters/${next.id}`}>
-            Chapter {next.number} →
-          </Link>
-        ) : (
-          <span />
-        )}
-      </nav>
-      <form action={deleteChapterAction}>
-        <input type="hidden" name="novelId" value={novel.id} />
-        <input type="hidden" name="chapterId" value={chapter.id} />
-        <button className="btn2 danger" type="submit">
-          Delete chapter
-        </button>
-      </form>
     </main>
   );
 }

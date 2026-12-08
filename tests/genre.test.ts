@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { setAdminByEmail, setAuthorGrant, signUp } from "@/services/auth/users";
-import { addGenre, deleteGenre, genreLabel, listGenres, moveGenre, updateGenre } from "@/services/novels/genre";
+import { addGenre, deleteGenre, familySlugs, genreLabel, genreTree, listGenres, moveGenre, updateGenre } from "@/services/novels/genre";
 import { createNovel } from "@/services/novels/novels";
 import { novelInput, testDb } from "./helpers";
 
@@ -72,5 +72,36 @@ describe("genres", () => {
     expect(await moveGenre(db, actor, xianxia.id, "up")).toEqual({ ok: false, error: "forbidden" });
     expect(await moveGenre(db, admin, xianxia.id, "up")).toEqual({ ok: true });
     expect((await listGenres(db)).map((genre) => genre.slug)).toEqual(["english", "xianxia", "wuxia", "court-tale"]);
+  });
+});
+
+describe("sub-genres", () => {
+  test("keeps one level, protects a parent with children and moves among siblings", async () => {
+    const { db, actor } = await writer();
+    const add = async (label: string, parentSlug?: string) => {
+      const added = await addGenre(db, actor, { label, labelMy: label, parentSlug });
+      if (!added.ok) throw new Error(added.error);
+      return added.genre;
+    };
+    const fantasy = await add("Fantasy");
+    const epic = await add("Epic", "fantasy");
+    const urban = await add("Urban", "fantasy");
+    expect(epic.parentSlug).toBe("fantasy");
+    expect(await addGenre(db, actor, { label: "Deep", labelMy: "က", parentSlug: "epic" })).toEqual({ ok: false, error: "parent" });
+    expect(await updateGenre(db, actor, fantasy.id, { label: "Fantasy", labelMy: "က", parentSlug: "wuxia" })).toEqual({
+      ok: false,
+      error: "parent",
+    });
+    expect(await deleteGenre(db, actor, fantasy.id)).toEqual({ ok: false, error: "children" });
+
+    const admin = { ...actor, role: "admin" as const };
+    await moveGenre(db, admin, urban.id, "up");
+    const list = await listGenres(db);
+    expect(familySlugs(list, "fantasy")).toEqual(["fantasy", "urban", "epic"]);
+    expect(genreTree(list).map((genre) => genre.slug).slice(-3)).toEqual(["fantasy", "urban", "epic"]);
+
+    const edited = await updateGenre(db, actor, epic.id, { label: "Epic", labelMy: "က", parentSlug: "", description: " Big. " });
+    if (!edited.ok) throw new Error(edited.error);
+    expect(edited.genre).toMatchObject({ parentSlug: "", description: "Big." });
   });
 });

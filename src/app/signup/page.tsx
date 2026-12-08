@@ -7,7 +7,7 @@ import { SignUpForm } from "./signup-form";
 export default async function SignUpPage() {
   if (await currentUser()) redirect("/");
   return (
-    <AuthShell>
+    <AuthShell page="signup">
       <div>
         <h1>Create your account</h1>
         <p className="lede">Join free and start reading.</p>

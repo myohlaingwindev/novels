@@ -11,13 +11,7 @@ import { deleteGlossaryAction, deleteNovelAction, updateNovelAction } from "@/co
 import { GlossaryForm } from "../glossary-form";
 import { NovelForm } from "../novel-form";
 
-export default async function EditNovelPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ q?: string; status?: string }>;
-}) {
+export default async function EditNovelPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const novelId = Number((await params).id);
   if (!Number.isInteger(novelId)) notFound();
@@ -28,16 +22,6 @@ export default async function EditNovelPage({
   const chapters = await listChapters(db, novel.id);
   const terms = await listGlossary(db, novel.id);
   const genres = await listGenres(db);
-  const query = await searchParams;
-  const q = query.q?.trim() ?? "";
-  const status = query.status === "published" || query.status === "draft" ? query.status : "";
-  const needle = q.toLowerCase();
-  const shown = chapters.filter(
-    (chapter) =>
-      (!status || chapter.hidden === (status === "draft")) &&
-      (!needle ||
-        [String(chapter.number), chapter.title, chapter.titleMy].some((value) => value.toLowerCase().includes(needle))),
-  );
   return (
     <main className="studio">
       <nav className="crumbs" aria-label="Breadcrumb">
@@ -49,6 +33,9 @@ export default async function EditNovelPage({
         <h1>Edit novel</h1>
         <p>Update the story, its glossary, and its chapters. Readers only see a chapter that is in the library and has Burmese text.</p>
       </div>
+      {novel.blocked ? (
+        <p className="notice">An admin unpublished this novel. Readers cannot see it, and it stays out of the library.</p>
+      ) : null}
       <div className="publish">
         <NovelForm
           action={updateNovelAction}
@@ -96,48 +83,13 @@ export default async function EditNovelPage({
         <section className="panel" aria-labelledby="chapters">
           <div className="panel-head">
             <h2 id="chapters">Chapters</h2>
-            <Link className="btn" href={`/write/${novel.id}/chapters/new`}>
-              New chapter
+            <Link className="btn" href={`/write/${novel.id}/chapters`}>
+              Manage chapters
             </Link>
           </div>
-          <form className="admin-filters" method="get" action="#chapters">
-            <label className="sr" htmlFor="chapter-search">
-              Search chapters
-            </label>
-            <div className="grow">
-              <input id="chapter-search" name="q" type="search" defaultValue={q} placeholder="Search chapters" />
-            </div>
-            <label className="sr" htmlFor="chapter-status">
-              Status
-            </label>
-            <div className="field">
-              <select id="chapter-status" name="status" defaultValue={status}>
-                <option value="">All statuses</option>
-                <option value="published">Published</option>
-                <option value="draft">Draft</option>
-              </select>
-            </div>
-            <button className="btn2" type="submit">
-              Search
-            </button>
-          </form>
-          {chapters.length === 0 ? <p>No chapters yet.</p> : null}
-          {chapters.length > 0 && shown.length === 0 ? <p>No chapters match.</p> : null}
-          <div className="chapter-card">
-            {shown.map((chapter, index) => (
-              <Link
-                key={chapter.id}
-                className={index === 0 ? "chapter-row chapter-row-first" : "chapter-row"}
-                href={`/write/${novel.id}/chapters/${chapter.id}`}
-              >
-                <span className="chapter-number">{chapter.number}</span>
-                <span className="chapter-name">{chapter.titleMy.trim() || chapter.title}</span>
-                <span className={chapter.hidden ? "status-draft" : "status-live"}>
-                  {chapter.hidden ? "Draft" : "Published"}
-                </span>
-              </Link>
-            ))}
-          </div>
+          <p className="hint">
+            {chapters.length} {chapters.length === 1 ? "chapter" : "chapters"}
+          </p>
         </section>
         <form action={deleteNovelAction}>
           <input type="hidden" name="id" value={novel.id} />

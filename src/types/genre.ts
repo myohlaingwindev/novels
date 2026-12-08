@@ -4,4 +4,6 @@ export type GenreRecord = {
   label: string;
   labelMy: string;
   position: number;
+  description: string;
+  parentSlug: string;
 };

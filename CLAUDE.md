@@ -69,3 +69,18 @@ npx wrangler d1 execute novels --local --file=<path to migration.sql>
 The UI follows the "Novels Web App" design canvas. Not built, because each needs backend work: password reset, email verification, Google sign-in, chapter unlocking, daily credit claims, translation review, novel reports and takedowns, the admin dashboard and novels screens, and suspending users.
 
 Do not let sign-up grant the `author` role without the owner's decision, even though the design offers that choice.
+
+Also not built: "Warn user" on reviews, picking a novel for a "One novel…" promotion, errors shown under a single field, and the Terms and Privacy Policy pages.
+
+### Work in progress (paused 2026-12-03)
+
+Remove this section when the design work is finished.
+
+The designs are being implemented one screen at a time, desktop and mobile, and the owner checks each one. Work is on branch `layouts` and was not committed when paused; keep the existing changes. Do not re-add the genre editor to `/write`.
+
+- **Waiting for the owner's check (added 2026-12-06):** mobile Browse and Filters sheet (`discover-form.tsx`, bottom sheet under 720px), mobile Wallet (credit history as a list), mobile Publish a novel (sticky action bar). Not seen in a browser yet. Skipped, needs backend: Publish steps, tags, cover colour and upload, rights checkbox and first chapter; Wallet claim button and countdown, "Show more"; live count on the sheet's button.
+- **Waiting for the owner's check:** admin Promotions, admin Review moderation, sign-in and sign-up, and the empty, loading and error states.
+- **Not approved yet:** fixing the form reset after a rejected save on admin Credits and Promotions.
+- **Design files:** "Novels Web App.html" and "Novels Web App (1)" to "(4)" in Downloads are design pages 1 to 5. They are bundles inside bundles: decode `__bundler/template` and `__bundler/manifest`, then each artboard's own `__bundler/template`.
+- **Testing:** the owner runs their own dev server on port 3000. Set `remoteBindings: false` while testing, then restore it to `true`. Sign in as `noor@novelle.test`, who is admin locally. Delete any test data added to the local D1, including `progress` rows for `user_id` 5.
+- **Remote D1:** `20261203000000_genre_details` is already applied. Do not run it again.

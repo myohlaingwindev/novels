@@ -3,6 +3,7 @@ import { requireUser } from "@/services/auth/current";
 import { activePromotions, promotionDates, promotionRule } from "@/services/credits/promotions";
 import { creditBalance, creditDescription, creditHistoryForUser, creditRules } from "@/services/credits/ledger";
 import { getDatabase } from "@/db/client";
+import { StateCard } from "@/components/state-card";
 
 function when(createdAt: number) {
   return new Intl.DateTimeFormat("en-GB", {
@@ -65,34 +66,47 @@ export default async function CreditsPage() {
       </div>
       <section className="panel history">
         <h2>Credit history</h2>
-        <div className="user-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Date</th>
-                <th scope="col">Description</th>
-                <th scope="col">Amount</th>
-                <th scope="col">Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.length === 0 ? (
+        {history.length === 0 ? (
+          <StateCard icon="credit" title="No credit activity yet" text="Credits you add or spend will show up here." />
+        ) : (
+          <>
+          <ul className="history-list">
+            {history.map((row) => (
+              <li key={row.id}>
+                <div>
+                  <div>{creditDescription(row.kind, row.note)}</div>
+                  <small>
+                    {when(row.createdAt)} · balance {row.balanceAfter}
+                  </small>
+                </div>
+                <b className={row.amount < 0 ? "minus" : "plus"}>{row.amount > 0 ? `+${row.amount}` : `−${Math.abs(row.amount)}`}</b>
+              </li>
+            ))}
+          </ul>
+          <div className="user-scroll history-table">
+            <table>
+              <thead>
                 <tr>
-                  <td colSpan={4}>No credit history yet.</td>
+                  <th scope="col">Date</th>
+                  <th scope="col">Description</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col">Balance</th>
                 </tr>
-              ) : (
-                history.map((row) => (
-                  <tr key={row.id}>
-                    <td>{when(row.createdAt)}</td>
-                    <td>{creditDescription(row.kind, row.note)}</td>
-                    <td className={row.amount < 0 ? "minus" : "plus"}>{row.amount > 0 ? `+${row.amount}` : row.amount}</td>
-                    <td>{row.balanceAfter}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {history.map((row) => (
+                    <tr key={row.id}>
+                      <td>{when(row.createdAt)}</td>
+                      <td>{creditDescription(row.kind, row.note)}</td>
+                      <td className={row.amount < 0 ? "minus" : "plus"}>{row.amount > 0 ? `+${row.amount}` : row.amount}</td>
+                      <td>{row.balanceAfter}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+          </>
+        )}
       </section>
     </main>
   );

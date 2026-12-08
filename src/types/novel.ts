@@ -31,6 +31,7 @@ export type Novel = {
   status: string;
   language: string;
   hidden: boolean;
+  blocked: boolean;
   slug: string;
   createdAt: number;
   updatedAt: number;

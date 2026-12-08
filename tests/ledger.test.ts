@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { setAdminByEmail, signUp } from "@/services/auth/users";
 import { adjustCredits, creditBalance, creditRules, listCreditEntries, saveCreditRules } from "@/services/credits/ledger";
-import { activePromotions, promotionDates, promotionRule, savePromotion } from "@/services/credits/promotions";
+import { activePromotions, promotionDates, promotionRule, savePromotion, setPromotionActive } from "@/services/credits/promotions";
 import { testDb } from "./helpers";
 
 async function admin() {
@@ -120,5 +120,30 @@ describe("promotions", () => {
       }),
     ).toMatchObject({ ok: true });
     expect(await activePromotions(db)).toEqual([]);
+  });
+
+  test("turns one promotion on and off for admins only", async () => {
+    const { db, actor, reader } = await admin();
+    const saved = await savePromotion(db, actor, {
+      name: "Welcome bonus",
+      kind: "bonus",
+      value: 2,
+      scope: "all",
+      startsOn: "",
+      endsOn: "",
+      active: true,
+    });
+    if (!saved.ok) throw new Error(saved.error);
+    const { id } = saved.promotion;
+    expect(await setPromotionActive(db, reader, id, false)).toEqual({ ok: false, error: "forbidden" });
+    expect(await activePromotions(db)).toHaveLength(1);
+    expect(await setPromotionActive(db, actor, id, false)).toEqual({ ok: true });
+    expect(await activePromotions(db)).toEqual([]);
+    expect(await setPromotionActive(db, actor, id, true)).toEqual({ ok: true });
+    expect(await activePromotions(db)).toHaveLength(1);
+    expect(await setPromotionActive(db, actor, id + 1, true)).toEqual({
+      ok: false,
+      error: "That promotion is no longer here.",
+    });
   });
 });

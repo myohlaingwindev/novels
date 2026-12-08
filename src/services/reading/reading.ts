@@ -25,7 +25,7 @@ const novelSelect = {
   owner: { select: { name: true, email: true } },
 } as const;
 
-type CatalogChapter = { id: number; number: number; titleMy: string };
+type CatalogChapter = { id: number; number: number; titleMy: string; createdAt: number };
 
 type CatalogNovel = {
   id: number;
@@ -52,7 +52,7 @@ async function loadCatalog(db: AppDb): Promise<CatalogNovel[]> {
     const chapters = (
       await db.chapter.findMany({
         where: { novelId: { in: novelIds }, hidden: false },
-        select: { id: true, novelId: true, number: true, hidden: true, titleMy: true, bodyMy: true },
+        select: { id: true, novelId: true, number: true, hidden: true, titleMy: true, bodyMy: true, createdAt: true },
       })
     ).filter(visibleChapter);
     const links = await db.novelGenre.findMany({
@@ -69,7 +69,12 @@ async function loadCatalog(db: AppDb): Promise<CatalogNovel[]> {
     const chaptersByNovel = new Map<bigint, CatalogChapter[]>();
     for (const chapter of chapters) {
       const list = chaptersByNovel.get(chapter.novelId) ?? [];
-      list.push({ id: Number(chapter.id), number: chapter.number, titleMy: chapter.titleMy });
+      list.push({
+        id: Number(chapter.id),
+        number: chapter.number,
+        titleMy: chapter.titleMy,
+        createdAt: Number(chapter.createdAt),
+      });
       chaptersByNovel.set(chapter.novelId, list);
     }
     for (const list of chaptersByNovel.values()) list.sort((a, b) => a.number - b.number);
@@ -111,6 +116,7 @@ export async function listNovelsForLibrary(db: AppDb, readerId: number) {
       language: novel.language,
       slug: novel.slug,
       chapterCount: novel.chapters.length,
+      latestChapterAt: Math.max(0, ...novel.chapters.map((chapter) => chapter.createdAt)),
       firstChapterNumber: novel.chapters[0]?.number ?? null,
       continueNumber: index < 0 ? null : novel.chapters[index].number,
       continuePosition: index < 0 ? null : index + 1,
@@ -147,6 +153,7 @@ export async function getNovelDetail(db: AppDb, slug: string, readerId: number) 
       id: chapter.id,
       number: chapter.number,
       title: chapterHeading(chapter.number, chapter.titleMy),
+      createdAt: chapter.createdAt,
     })),
     continueNumber: savedChapter?.number ?? null,
   };

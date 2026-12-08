@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/services/auth/current";
 import { activePromotions } from "@/services/credits/promotions";
 import { getDatabase } from "@/db/client";
-import { genreLabels, listGenres } from "@/services/novels/genre";
+import { familySlugs, genreLabels, genreTree, listGenres } from "@/services/novels/genre";
 import { NovelCard } from "@/components/reading/novel-card";
 import { ResultPages } from "@/components/reading/result-pages";
 import { ContinueCard } from "@/components/reading/continue-card";
@@ -10,6 +10,8 @@ import { catalogPageSize, chapterPage } from "@/services/reading/pages";
 import { novelsStillReading } from "@/services/reading/progress";
 import { listNovelsForLibrary } from "@/services/reading/reading";
 import { reviewStats } from "@/services/reading/reviews";
+import { StateCard } from "@/components/state-card";
+import { DiscoverForm, FilterButton, FilterSheet, SheetClose } from "./discover-form";
 
 type Query = {
   genre?: string | string[];
@@ -55,13 +57,14 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const q = query.q?.trim() ?? "";
   const sort = query.sort === "rated" || query.sort === "reviewed" ? query.sort : "newest";
   const needle = q.toLowerCase();
+  const wanted = selected.flatMap((slug) => familySlugs(genreList, slug));
   const sitePromotion = promotions.some((promotion) => promotion.scope === "all");
   const ranked = novels.map((novel) => {
     const stat = stats.get(novel.id);
     return { ...novel, average: stat?.average ?? 0, reviewCount: stat?.count ?? 0 };
   });
   const matched = ranked.filter((novel) => {
-    if (selected.length > 0 && !novel.genres.some((slug) => selected.includes(slug))) return false;
+    if (selected.length > 0 && !novel.genres.some((slug) => wanted.includes(slug))) return false;
     if (status !== "any" && novel.status !== status) return false;
     if (language !== "any" && novel.language !== language) return false;
     if (promo && !sitePromotion) return false;
@@ -76,21 +79,25 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const paged = chapterPage(shown.length, Number(query.page ?? 1), catalogPageSize);
   const reading = novelsStillReading(novels);
   const latest = reading[0];
+  const filterCount = selected.length + (status !== "any" ? 1 : 0) + (language !== "any" ? 1 : 0) + (promo ? 1 : 0);
   const current: Query = { genre: selected, status, language, promo: promo ? "1" : undefined, q, sort };
 
   return (
     <main className="library">
       <h1>Discover novels</h1>
-      <form className="discover" method="get">
-        <aside className="filters" aria-label="Filters">
+      <DiscoverForm>
+        <FilterSheet>
           <div className="filters-head">
             <h2>Filters</h2>
-            <Link href="/">Reset</Link>
+            <span className="filters-actions">
+              <Link href="/">Reset</Link>
+              <SheetClose />
+            </span>
           </div>
           <fieldset>
             <legend>Genre</legend>
-            {genreList.map((item) => (
-              <label key={item.id}>
+            {genreTree(genreList).map((item) => (
+              <label key={item.id} className={item.parentSlug ? "sub-genre" : undefined}>
                 <input type="checkbox" name="genre" value={item.slug} defaultChecked={selected.includes(item.slug)} />
                 {item.label}
               </label>
@@ -119,13 +126,14 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           <label>
             <input type="checkbox" name="promo" value="1" defaultChecked={promo} /> Has a promotion
           </label>
-        </aside>
+        </FilterSheet>
         <section className="results">
           <div className="discover-search">
             <label className="sr" htmlFor="q">
               Search novels
             </label>
             <input id="q" name="q" type="search" placeholder="Search title or author" defaultValue={q} />
+            <FilterButton count={filterCount} />
             <label className="sr" htmlFor="sort">
               Sort by
             </label>
@@ -153,7 +161,15 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
               {shown.length} {shown.length === 1 ? "novel" : "novels"}
             </span>
           </div>
-          {shown.length === 0 ? <p>{novels.length === 0 ? "No novels yet." : "No novels match these filters."}</p> : null}
+          {shown.length > 0 ? null : novels.length === 0 ? (
+            <StateCard icon="library" title="No novels yet" text="New novels will show up here." />
+          ) : (
+            <StateCard icon="search" title="No novels found" text="Try a different word, or clear some filters.">
+              <Link className="btn" href="/">
+                Clear filters
+              </Link>
+            </StateCard>
+          )}
           <div className="catalog">
             {shown.slice(paged.start, paged.end).map((novel) => (
               <NovelCard
@@ -167,7 +183,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           </div>
           <ResultPages page={paged.page} pages={paged.pages} href={(page) => libraryHref(current, { page: String(page) })} />
         </section>
-      </form>
+      </DiscoverForm>
       {latest ? (
         <section className="library-continue">
           <div className="section-head">

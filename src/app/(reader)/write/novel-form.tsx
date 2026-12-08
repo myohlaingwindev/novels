@@ -112,6 +112,38 @@ export function NovelForm({
             </label>
             <GenreSelect options={options} selected={genreValues} onChange={setGenreValues} />
           </div>
+          <div className="field">
+            <label htmlFor="language">Language</label>
+            <select
+              className="select-in"
+              id="language"
+              name="language"
+              value={languageValue}
+              onChange={(event) => setLanguageValue(event.target.value)}
+            >
+              <option value="english">English</option>
+              <option value="thai">Thai</option>
+            </select>
+          </div>
+        </div>
+        <div className="split">
+          <fieldset className="field">
+            <legend>Status</legend>
+            <div className="choices">
+              {(["ongoing", "completed"] as const).map((value) => (
+                <label key={value}>
+                  <input
+                    type="radio"
+                    name="status"
+                    value={value}
+                    checked={statusValue === value}
+                    onChange={() => setStatusValue(value)}
+                  />
+                  {value === "ongoing" ? "Ongoing" : "Completed"}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <fieldset className="field">
             <legend>Library</legend>
             <div className="choices">
@@ -131,28 +163,6 @@ export function NovelForm({
               </label>
             </div>
           </fieldset>
-        </div>
-        <div className="split">
-          <div className="field">
-            <label htmlFor="status">Status</label>
-            <select className="select-in" id="status" name="status" value={statusValue} onChange={(event) => setStatusValue(event.target.value)}>
-              <option value="ongoing">Ongoing</option>
-              <option value="completed">Completed</option>
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="language">Language</label>
-            <select
-              className="select-in"
-              id="language"
-              name="language"
-              value={languageValue}
-              onChange={(event) => setLanguageValue(event.target.value)}
-            >
-              <option value="english">English</option>
-              <option value="thai">Thai</option>
-            </select>
-          </div>
         </div>
         <div className="field">
           <label htmlFor="description">Synopsis</label>
@@ -178,6 +188,8 @@ export function NovelForm({
             rows={5}
           />
         </div>
+        <details className="source-settings">
+          <summary>Source page settings</summary>
         <div className="split">
           <div className="field">
             <label htmlFor="source-title">Title class</label>
@@ -222,6 +234,7 @@ export function NovelForm({
             />
           </div>
         </div>
+        </details>
         {state?.error ? <p className="error">{state.error}</p> : null}
         <div className="publish-actions">
           <button className="btn" type="submit">
@@ -229,7 +242,8 @@ export function NovelForm({
           </button>
         </div>
       </section>
-      <aside className="panel preview-card">
+      <aside className="publish-side">
+        <div className="panel preview-card">
         <span className="kicker">Preview</span>
         <div className="preview-cover" style={{ background: coverColor(slugValue || titleValue || "novel") }}>
           <span>{genreValues.length > 0 ? genreLabels(options, genreValues) : "Genre"}</span>
@@ -237,6 +251,15 @@ export function NovelForm({
           <span>{authorName}</span>
         </div>
         <span className="hint">This is how your novel appears in the library. Readers see the Burmese title.</span>
+        </div>
+        <div className="panel tips">
+          <h2>Before you publish</h2>
+          <ul>
+            <li>Add a clear title and synopsis, in Burmese too</li>
+            <li>Choose a genre so readers find you</li>
+            <li>Write at least one chapter</li>
+          </ul>
+        </div>
       </aside>
     </form>
   );

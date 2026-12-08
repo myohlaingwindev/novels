@@ -11,6 +11,8 @@ const laterMigrations = [
   path.join(process.cwd(), "prisma/migrations/20261127130000_admin_tools/migration.sql"),
   path.join(process.cwd(), "prisma/migrations/20261127140000_discover_features/migration.sql"),
   path.join(process.cwd(), "prisma/migrations/20261127160000_novel_genres/migration.sql"),
+  path.join(process.cwd(), "prisma/migrations/20261203000000_genre_details/migration.sql"),
+  path.join(process.cwd(), "prisma/migrations/20261209000000_novel_blocked/migration.sql"),
 ];
 const prepared = new Set<string>();
 
