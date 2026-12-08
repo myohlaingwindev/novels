@@ -36,7 +36,7 @@ export function Header({ user, balance }: { user: PublicUser; balance: number })
             My library
           </Link>
           {user.role === "admin" ? (
-            <Link href="/admin/users" onClick={() => setOpen(false)}>
+            <Link href="/admin" onClick={() => setOpen(false)}>
               Dashboard
             </Link>
           ) : null}
@@ -96,7 +96,7 @@ export function BottomNav({ user }: { user: PublicUser }) {
       <Link href="/library" aria-current={path === "/library" ? "page" : undefined}>
         My library
       </Link>
-      {user.role === "admin" ? <Link href="/admin/users">Dashboard</Link> : null}
+      {user.role === "admin" ? <Link href="/admin">Dashboard</Link> : null}
     </nav>
   );
 }
