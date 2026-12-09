@@ -70,6 +70,7 @@ export default async function NovelPage({
           <Cover
             slug={detail.novel.slug}
             title={detail.novel.title}
+            coverAt={detail.novel.coverAt}
             kicker={genre}
             credit={{ originAuthor: detail.novel.originAuthor, authorName: detail.novel.authorName }}
           />
@@ -337,7 +338,7 @@ export default async function NovelPage({
           <div className="catalog more-row">
             {related.map((novel) => (
               <Link key={novel.id} className="card" href={`/novels/${novel.slug}`}>
-                <Cover slug={novel.slug} title={novel.title} kicker={genreLabel(genreList, novel.genre)} />
+                <Cover slug={novel.slug} title={novel.title} coverAt={novel.coverAt} kicker={genreLabel(genreList, novel.genre)} />
                 <div>
                   <div className="card-title">{novel.title}</div>
                   <div className="card-meta">

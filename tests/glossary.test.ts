@@ -43,7 +43,7 @@ describe("glossary", () => {
     const other = await addGlossaryTerm(db, actor, second.novel.id, { source: "sect", burmese: "နှစ်", note: "" });
     if (!other.ok) throw new Error("other failed");
     expect(await listGlossary(db, second.novel.id)).toHaveLength(1);
-    await deleteNovel(db, actor, novelId);
+    await deleteNovel(db, actor, novelId, "Dawn");
     expect(await listGlossary(db, novelId)).toEqual([]);
     expect(await deleteGlossaryTerm(db, actor, other.term.id)).toEqual({ ok: true });
     expect(await listGlossary(db, second.novel.id)).toEqual([]);

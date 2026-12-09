@@ -54,3 +54,17 @@ export type ChapterListItem = {
 export type ChapterListResult =
   | { ok: true; novelId: number; chapters: ChapterListItem[] }
   | { ok: false; error: "missing" };
+
+export type ReplaceError = "forbidden" | "missing" | "find";
+
+export type ReplaceMatches =
+  | { ok: true; chapters: number; matches: number; samples: { number: number; text: string }[] }
+  | { ok: false; error: ReplaceError };
+
+export type ReplaceResult = { ok: true; chapters: number; skipped: number } | { ok: false; error: ReplaceError };
+
+export type SearchReplaceState =
+  | { find: string; chapters: number; matches: number; samples: { number: number; text: string }[] }
+  | { done: string }
+  | { error: string }
+  | null;

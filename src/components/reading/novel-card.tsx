@@ -9,7 +9,7 @@ export function NovelCard({
   rating,
   showChapters = true,
 }: {
-  novel: { slug: string; title: string; originAuthor: string; authorName: string; chapterCount: number };
+  novel: { slug: string; title: string; originAuthor: string; authorName: string; chapterCount: number; coverAt?: number | null };
   kicker: string;
   promo?: boolean;
   rating?: { average: number; reviewCount: number };
@@ -17,7 +17,7 @@ export function NovelCard({
 }) {
   return (
     <Link className="card" href={`/novels/${novel.slug}`}>
-      <Cover slug={novel.slug} title={novel.title} kicker={kicker} promo={promo} />
+      <Cover slug={novel.slug} title={novel.title} coverAt={novel.coverAt} kicker={kicker} promo={promo} />
       <div>
         <div className="card-title">{novel.title}</div>
         <div className="card-meta">

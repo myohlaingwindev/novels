@@ -21,6 +21,7 @@ const novelSelect = {
   status: true,
   language: true,
   hidden: true,
+  coverAt: true,
   originAuthor: true,
   owner: { select: { name: true, email: true } },
 } as const;
@@ -38,6 +39,7 @@ type CatalogNovel = {
   language: string;
   authorName: string;
   originAuthor: string;
+  coverAt: number | null;
   ownerId: number;
   chapters: CatalogChapter[];
 };
@@ -89,6 +91,7 @@ async function loadCatalog(db: AppDb): Promise<CatalogNovel[]> {
       language: novel.language,
       authorName: displayAuthor(novel.owner),
       originAuthor: novel.originAuthor,
+      coverAt: novel.coverAt === null ? null : Number(novel.coverAt),
       ownerId: Number(novel.ownerId),
       chapters: chaptersByNovel.get(novel.id) ?? [],
     }));
@@ -123,6 +126,7 @@ export async function listNovelsForLibrary(db: AppDb, readerId: number) {
       progressUpdatedAt: index < 0 ? null : Number(savedRow?.updatedAt),
       authorName: novel.authorName,
       originAuthor: novel.originAuthor,
+      coverAt: novel.coverAt,
       ownerId: novel.ownerId,
     };
   });
@@ -147,6 +151,7 @@ export async function getNovelDetail(db: AppDb, slug: string, readerId: number) 
       slug: novel.slug,
       authorName: novel.authorName,
       originAuthor: novel.originAuthor,
+      coverAt: novel.coverAt,
       ownerId: novel.ownerId,
     },
     chapters: novel.chapters.map((chapter) => ({

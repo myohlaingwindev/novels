@@ -44,6 +44,8 @@ model Novel {
   hidden        Boolean        @default(true)
   // Set when an admin unpublishes the novel. A blocked novel is always hidden.
   blocked       Boolean        @default(false)
+  // Set when the novel has a cover image; it changes with every new upload.
+  coverAt       BigInt?        @map("cover_at")
   slug          String         @unique
   createdAt     BigInt         @map("created_at")
   updatedAt     BigInt         @map("updated_at")
@@ -54,8 +56,19 @@ model Novel {
   glossary      GlossaryTerm[]
   reviews       Review[]
   genreLinks    NovelGenre[]
+  cover         NovelCover?
 
   @@map("novels")
+}
+
+// The picture is kept apart from the novel so catalog queries never load it. `data` is base64.
+model NovelCover {
+  novelId BigInt @id @map("novel_id")
+  type    String
+  data    String
+  novel   Novel  @relation(fields: [novelId], references: [id], onDelete: Cascade)
+
+  @@map("novel_covers")
 }
 
 model NovelGenre {

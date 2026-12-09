@@ -9,6 +9,7 @@ import { reviewDate } from "@/services/reading/reviews";
 import { Pager } from "../../../admin/pager";
 import { ChapterFilters } from "./chapter-filters";
 import { ChapterTable } from "./chapter-table";
+import { SearchReplace } from "./search-replace";
 import { StateCard } from "@/components/state-card";
 
 const pageSize = 20;
@@ -105,6 +106,7 @@ export default async function ManageChaptersPage({
             </StateCard>
           ) : (
             <>
+              <SearchReplace novelId={novel.id} />
               <ChapterFilters key={view} q={q} range={range} status={status} ranges={ranges} />
               <ChapterTable
                 // Remounting after an action clears the selection and closes the dialog.

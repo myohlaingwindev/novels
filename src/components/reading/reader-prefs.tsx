@@ -77,6 +77,7 @@ export function ReaderChrome({
   const [spacing, setSpacing] = useState<Spacing>("normal");
   const [face, setFace] = useState<Face>("serif");
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const percent = chapterCount > 0 ? Math.round((chapterPosition / chapterCount) * 100) : 0;
 
   // In-app navigation does not run the script, so this must also happen before paint.
@@ -88,6 +89,16 @@ export function ReaderChrome({
     setTheme(prefs.theme);
     setSpacing(layout.spacing);
     setFace(layout.face);
+  }, []);
+
+  // The button only appears once the reader is a screen or so down the chapter.
+  useEffect(() => {
+    function check() {
+      setScrolled(window.scrollY > window.innerHeight);
+    }
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    return () => window.removeEventListener("scroll", check);
   }, []);
 
   useEffect(() => {
@@ -205,6 +216,18 @@ export function ReaderChrome({
         <div className="chapter-kicker">Chapter {chapterPosition}</div>
         {children}
       </div>
+      {scrolled ? (
+        <button
+          type="button"
+          className="to-top"
+          aria-label="Back to top"
+          onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 15l6-6 6 6" />
+          </svg>
+        </button>
+      ) : null}
     </div>
   );
 }

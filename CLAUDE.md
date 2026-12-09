@@ -85,3 +85,4 @@ The designs are being implemented one screen at a time, desktop and mobile, and 
 - **Design files:** "Novels Web App.html" and "Novels Web App (1)" to "(4)" in Downloads are design pages 1 to 5. They are bundles inside bundles: decode `__bundler/template` and `__bundler/manifest`, then each artboard's own `__bundler/template`.
 - **Testing:** the owner runs their own dev server on port 3000. Set `remoteBindings: false` while testing, then restore it to `true`. Sign in as `noor@novelle.test`, who is admin locally. Delete any test data added to the local D1, including `progress` rows for `user_id` 5.
 - **Remote D1:** `20261203000000_genre_details` and `20261209000000_novel_blocked` are already applied. Do not run them again.
+- **Also applied to remote (2026-12-10):** `20261210000000_novel_cover`. Do not run it again.

@@ -7,7 +7,9 @@ import { listGenres } from "@/services/novels/genre";
 import { listGlossary } from "@/services/novels/glossary";
 import { getNovelById } from "@/services/novels/novels";
 import { displayAuthor } from "@/services/reading/author";
-import { deleteGlossaryAction, deleteNovelAction, updateNovelAction } from "@/controllers/write";
+import { deleteGlossaryAction, updateNovelAction } from "@/controllers/write";
+import { CoverEditor } from "./cover-editor";
+import { DangerZone } from "./danger-zone";
 import { GlossaryForm } from "../glossary-form";
 import { NovelForm } from "../novel-form";
 
@@ -57,6 +59,7 @@ export default async function EditNovelPage({ params }: { params: Promise<{ id: 
           authorName={displayAuthor(user)}
           submitLabel="Save novel"
         />
+        <CoverEditor novelId={novel.id} slug={novel.slug} title={novel.title} coverAt={novel.coverAt} />
         <section className="panel" aria-labelledby="glossary">
           <h2 id="glossary">Glossary</h2>
           <p className="hint">Terms readers can match from the English source to Burmese.</p>
@@ -91,12 +94,7 @@ export default async function EditNovelPage({ params }: { params: Promise<{ id: 
             {chapters.length} {chapters.length === 1 ? "chapter" : "chapters"}
           </p>
         </section>
-        <form action={deleteNovelAction}>
-          <input type="hidden" name="id" value={novel.id} />
-          <button className="btn2" type="submit">
-            Delete novel
-          </button>
-        </form>
+        <DangerZone novelId={novel.id} title={novel.title} hidden={novel.hidden} />
       </div>
     </main>
   );

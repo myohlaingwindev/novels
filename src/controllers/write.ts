@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { forbidden, notFound, redirect } from "next/navigation";
 import { canWrite } from "@/services/auth/access";
 import type { FormState } from "@/controllers/auth";
@@ -24,7 +25,10 @@ import {
   grabWriteError,
   novelWriteError,
 } from "@/services/novels/messages";
-import { createNovel, deleteNovel, updateNovel } from "@/services/novels/novels";
+import { maxCoverBytes, removeNovelCover, setNovelCover } from "@/services/novels/cover";
+import { createNovel, deleteNovel, dropNovel, updateNovel } from "@/services/novels/novels";
+import { findInChapters, replaceInChapters } from "@/services/novels/replace";
+import type { SearchReplaceState } from "@/types/chapter";
 
 function hiddenFromForm(formData: FormData) {
   return formData.get("hidden") === "true";
@@ -89,12 +93,51 @@ export async function updateNovelAction(_state: FormState, formData: FormData): 
   redirect(`/write/${result.novel.id}`);
 }
 
+export async function uploadCoverAction(formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  if (!canWrite(user.role)) forbidden();
+  const id = Number(formData.get("id"));
+  const file = formData.get("cover");
+  if (!(file instanceof File)) return { error: "Choose an image first." };
+  const result = await setNovelCover(await getDatabase(), user, id, new Uint8Array(await file.arrayBuffer()));
+  if (!result.ok && result.error === "forbidden") forbidden();
+  if (!result.ok && result.error === "missing") notFound();
+  if (!result.ok && result.error === "type") return { error: "Use a JPEG, PNG or WebP image." };
+  if (!result.ok) return { error: `The image must be under ${Math.round(maxCoverBytes / 1024)} KB.` };
+  revalidatePath(`/write/${id}`);
+  return null;
+}
+
+export async function removeCoverAction(formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  if (!canWrite(user.role)) forbidden();
+  const id = Number(formData.get("id"));
+  const result = await removeNovelCover(await getDatabase(), user, id);
+  if (!result.ok && result.error === "forbidden") forbidden();
+  if (!result.ok) notFound();
+  revalidatePath(`/write/${id}`);
+  return null;
+}
+
+export async function dropNovelAction(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  if (!canWrite(user.role)) forbidden();
+  const id = Number(formData.get("id"));
+  const result = await dropNovel(await getDatabase(), user, id);
+  if (!result.ok && result.error === "forbidden") forbidden();
+  if (!result.ok) notFound();
+  redirect(`/write/${id}`);
+}
+
 export async function deleteNovelAction(formData: FormData): Promise<void> {
   const user = await requireUser();
   if (!canWrite(user.role)) forbidden();
-  const result = await deleteNovel(await getDatabase(), user, Number(formData.get("id")));
+  const id = Number(formData.get("id"));
+  const result = await deleteNovel(await getDatabase(), user, id, String(formData.get("title") ?? ""));
   if (!result.ok && result.error === "forbidden") forbidden();
-  if (!result.ok) notFound();
+  if (!result.ok && result.error === "missing") notFound();
+  // A published novel or a wrong title deletes nothing; the page shows it again.
+  if (!result.ok) redirect(`/write/${id}`);
   redirect("/write");
 }
 
@@ -186,6 +229,29 @@ export async function bulkChaptersAction(formData: FormData): Promise<void> {
   if (!result.ok) notFound();
   const skipped = "skipped" in result ? result.skipped : 0;
   redirect(chapterListPath(novelId, formData, skipped ? { skipped: String(skipped) } : {}));
+}
+
+export async function searchReplaceAction(_state: SearchReplaceState, formData: FormData): Promise<SearchReplaceState> {
+  const user = await requireUser();
+  if (!canWrite(user.role)) forbidden();
+  const novelId = Number(formData.get("novelId"));
+  const find = String(formData.get("find") ?? "");
+  const db = await getDatabase();
+  const replacing = formData.get("intent") === "replace";
+  const result = replacing
+    ? await replaceInChapters(db, user, novelId, find, String(formData.get("replacement") ?? ""))
+    : await findInChapters(db, user, novelId, find);
+  if (!result.ok) {
+    if (result.error === "forbidden") forbidden();
+    if (result.error === "missing") notFound();
+    return { error: "Enter the text to find, up to 200 characters." };
+  }
+  if ("samples" in result) {
+    return { find, chapters: result.chapters, matches: result.matches, samples: result.samples };
+  }
+  revalidatePath(`/write/${novelId}/chapters`);
+  const left = result.skipped ? ` ${result.skipped} left unchanged because a published chapter would become empty.` : "";
+  return { done: `Replaced in ${result.chapters} ${result.chapters === 1 ? "chapter" : "chapters"}.${left}` };
 }
 
 export async function addGenreAction(_state: FormState, formData: FormData): Promise<FormState> {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { AppDb } from "@/db/client";
 import { setAdminByEmail, setAuthorGrant, signUp } from "@/services/auth/users";
-import { createNovel, deleteNovel, getNovelById, updateNovel } from "@/services/novels/novels";
+import { createNovel, deleteNovel, dropNovel, getNovelById, updateNovel } from "@/services/novels/novels";
 import { novelInput, testDb } from "./helpers";
 
 async function account(db: AppDb, email: string) {
@@ -98,7 +98,7 @@ describe("novels", () => {
       ok: false,
       error: "forbidden",
     });
-    expect(await deleteNovel(db, author, created.novel.id)).toEqual({ ok: false, error: "forbidden" });
+    expect(await deleteNovel(db, author, created.novel.id, "Dawn")).toEqual({ ok: false, error: "forbidden" });
     expect((await getNovelById(db, created.novel.id))?.title).toBe("Dawn");
   });
 
@@ -163,5 +163,21 @@ describe("novels", () => {
       ok: false,
       error: "genre",
     });
+  });
+
+  test("a novel must be dropped to a draft and its title typed before it is deleted", async () => {
+    const db = await testDb();
+    const author = await grantedAuthor(db);
+    const created = await createNovel(db, author, novelInput({ hidden: false, titleMy: "အရုဏ်" }));
+    if (!created.ok) throw new Error("create failed");
+    const id = created.novel.id;
+    expect(await deleteNovel(db, author, id, "Dawn")).toEqual({ ok: false, error: "published" });
+    expect(await dropNovel(db, { ...author, id: author.id + 1 }, id)).toEqual({ ok: false, error: "forbidden" });
+    expect(await dropNovel(db, author, id)).toEqual({ ok: true });
+    expect((await getNovelById(db, id))?.hidden).toBe(true);
+    expect(await deleteNovel(db, author, id, "dawn")).toEqual({ ok: false, error: "confirm" });
+    expect(await getNovelById(db, id)).not.toBeNull();
+    expect(await deleteNovel(db, author, id, " Dawn ")).toEqual({ ok: true });
+    expect(await getNovelById(db, id)).toBeNull();
   });
 });

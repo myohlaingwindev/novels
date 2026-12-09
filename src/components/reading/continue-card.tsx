@@ -10,6 +10,7 @@ export function ContinueCard({
     slug: string;
     title: string;
     authorName: string;
+    coverAt?: number | null;
     originAuthor: string;
     continueNumber: number;
     continuePosition: number;
@@ -21,7 +22,7 @@ export function ContinueCard({
   return (
     <div className="continue-card">
       <div className="continue-cover">
-        <Cover slug={novel.slug} title={novel.title} size="small" />
+        <Cover slug={novel.slug} title={novel.title} coverAt={novel.coverAt} size="small" />
       </div>
       <div className="continue-copy">
         <div className="continue-title">{novel.title}</div>

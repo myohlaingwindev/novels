@@ -65,6 +65,7 @@ function toNovel(row: {
   language: string;
   hidden: boolean;
   blocked: boolean;
+  coverAt?: bigint | null;
   slug: string;
   createdAt: bigint;
   updatedAt: bigint;
@@ -88,6 +89,7 @@ function toNovel(row: {
     language: row.language,
     hidden: row.hidden,
     blocked: row.blocked,
+    coverAt: row.coverAt === null || row.coverAt === undefined ? null : Number(row.coverAt),
     slug: row.slug,
     createdAt: Number(row.createdAt),
     updatedAt: Number(row.updatedAt),
@@ -187,7 +189,8 @@ export async function updateNovel(
   return { ok: true, novel: toNovel({ ...row, genreLinks: genres.map((slug, position) => ({ slug, position })) }) };
 }
 
-export async function deleteNovel(
+// Takes a novel out of the library without losing it. It becomes a draft again.
+export async function dropNovel(
   db: AppDb,
   actor: Actor,
   novelId: number,
@@ -196,6 +199,24 @@ export async function deleteNovel(
   const current = await db.novel.findUnique({ where: { id: novelId } });
   if (!current) return { ok: false, error: "missing" };
   if (Number(current.ownerId) !== actor.id) return { ok: false, error: "forbidden" };
+  await db.novel.update({ where: { id: novelId }, data: { hidden: true, updatedAt: Date.now() } });
+  forget(libraryCatalogKey);
+  return { ok: true };
+}
+
+// Only a draft can be deleted, and only by someone who types its exact title.
+export async function deleteNovel(
+  db: AppDb,
+  actor: Actor,
+  novelId: number,
+  typedTitle: string,
+): Promise<{ ok: true } | { ok: false; error: "forbidden" | "missing" | "published" | "confirm" }> {
+  if (!canWrite(actor.role)) return { ok: false, error: "forbidden" };
+  const current = await db.novel.findUnique({ where: { id: novelId } });
+  if (!current) return { ok: false, error: "missing" };
+  if (Number(current.ownerId) !== actor.id) return { ok: false, error: "forbidden" };
+  if (!current.hidden) return { ok: false, error: "published" };
+  if (typedTitle.trim() !== current.title.trim()) return { ok: false, error: "confirm" };
   await db.novel.delete({ where: { id: novelId } });
   forget(libraryCatalogKey);
   return { ok: true };
