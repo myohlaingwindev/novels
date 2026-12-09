@@ -70,10 +70,10 @@ describe("chapters", () => {
     ]);
   });
 
-  test("publishes only the selected chapters that have Burmese text", async () => {
+  test("publishes only the selected chapters that have text", async () => {
     const { db, actor, novelId } = await writer();
     await createChapter(db, actor, novelId, chapterInput({ title: "A", bodyMy: "တစ်" }));
-    await createChapter(db, actor, novelId, chapterInput({ title: "B" }));
+    await createChapter(db, actor, novelId, chapterInput({ title: "B", body: "" }));
     await createChapter(db, actor, novelId, chapterInput({ title: "C", bodyMy: "သုံး" }));
     const ids = (await listChapters(db, novelId)).slice(0, 2).map((chapter) => chapter.id);
     expect(await setChaptersHidden(db, actor, novelId, ids, false)).toEqual({ ok: true, skipped: 1 });
@@ -118,15 +118,32 @@ describe("chapters", () => {
     expect(created.chapter.bodyMy).toBe("");
   });
 
-  test("refuses to show a chapter without a Burmese body and does not change the row", async () => {
+  test("refuses to show a chapter with no text in either language and does not change the row", async () => {
     const { db, actor, novelId } = await writer();
     const created = await createChapter(db, actor, novelId, chapterInput({ body: "Source" }));
     if (!created.ok) throw new Error("create failed");
-    expect(await updateChapter(db, actor, created.chapter.id, chapterInput({ hidden: false, bodyMy: "   " }))).toEqual({
+    expect(await updateChapter(db, actor, created.chapter.id, chapterInput({ hidden: false, body: "", bodyMy: "   " }))).toEqual({
       ok: false,
       error: "burmeseBody",
     });
     expect((await listChapters(db, novelId))[0]?.body).toBe("Source");
     expect((await listChapters(db, novelId))[0]?.hidden).toBe(true);
   });
+});
+
+describe("bulk changes on many chapters", () => {
+  test("publishes and drafts more than one group of chapters at once, skipping the ones with no text", async () => {
+    const { db, actor, novelId } = await writer();
+    const ids: number[] = [];
+    for (let index = 0; index < 120; index += 1) {
+      const created = await createChapter(db, actor, novelId, chapterInput({ title: `C${index}`, body: index === 7 ? "" : "Text" }));
+      if (!created.ok) throw new Error("create failed");
+      ids.push(created.chapter.id);
+    }
+    expect(await setChaptersHidden(db, actor, novelId, ids, false)).toEqual({ ok: true, skipped: 1 });
+    const chapters = await listChapters(db, novelId);
+    expect(chapters.filter((chapter) => !chapter.hidden)).toHaveLength(119);
+    expect(await setChaptersHidden(db, actor, novelId, ids, true)).toEqual({ ok: true, skipped: 0 });
+    expect((await listChapters(db, novelId)).every((chapter) => chapter.hidden)).toBe(true);
+  }, 30_000);
 });

@@ -56,11 +56,11 @@ describe("admin novels", () => {
     expect(await getNovelById(db, novel.id)).toMatchObject({ blocked: false, hidden: false });
   });
 
-  test("it stays a draft if the Burmese title was removed", async () => {
+  test("it stays a draft if the title was removed in both languages", async () => {
     const db = await testDb();
     const { author, novel } = await publishedNovel(db);
     await setNovelBlocked(db, admin, novel.id, true);
-    await updateNovel(db, author, novel.id, novelInput({ titleMy: "", hidden: true }));
+    await updateNovel(db, author, novel.id, novelInput({ title: "", titleMy: "", hidden: true }));
     await setNovelBlocked(db, admin, novel.id, false);
     expect(await getNovelById(db, novel.id)).toMatchObject({ blocked: false, hidden: true });
   });

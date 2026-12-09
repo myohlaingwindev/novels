@@ -75,7 +75,7 @@ export async function createChapter(
   if (!owned.ok) return owned;
   const title = input.title.trim();
   const titleMy = input.titleMy.trim();
-  if (input.hidden === false && input.bodyMy.trim().length === 0) return { ok: false, error: "burmeseBody" };
+  if (input.hidden === false && input.bodyMy.trim().length === 0 && input.body.trim().length === 0) return { ok: false, error: "burmeseBody" };
   if (input.number !== undefined && !(await numberIsFree(db, novelId, input.number))) {
     return { ok: false, error: "number" };
   }
@@ -112,7 +112,7 @@ export async function updateChapter(
   if (!owned.ok) return owned;
   const title = input.title.trim();
   const titleMy = input.titleMy.trim();
-  if (input.hidden === false && input.bodyMy.trim().length === 0) return { ok: false, error: "burmeseBody" };
+  if (input.hidden === false && input.bodyMy.trim().length === 0 && input.body.trim().length === 0) return { ok: false, error: "burmeseBody" };
   const number = input.number ?? current.number;
   if (number !== current.number && !(await numberIsFree(db, current.novelId, number, chapterId))) {
     return { ok: false, error: "number" };
@@ -152,7 +152,7 @@ export async function moveChapter(
   return { ok: true };
 }
 
-// A chapter with no Burmese body cannot be published; it stays a draft and is counted in `skipped`.
+// A chapter with no text in either language cannot be published; it stays a draft and is counted in `skipped`.
 export async function setChaptersHidden(
   db: AppDb,
   actor: Actor,
@@ -162,14 +162,25 @@ export async function setChaptersHidden(
 ): Promise<{ ok: true; skipped: number } | { ok: false; error: "forbidden" | "missing" }> {
   const owned = await ownNovel(db, actor, novelId);
   if (!owned.ok) return owned;
-  const rows = await db.chapter.findMany({
-    where: { novelId, id: { in: chapterIds } },
-    select: { id: true, bodyMy: true },
-  });
-  const ready = rows.filter((row) => hidden || row.bodyMy.trim().length > 0).map((row) => row.id);
-  await db.chapter.updateMany({ where: { id: { in: ready } }, data: { hidden, updatedAt: Date.now() } });
+  // D1 allows about 100 values in one query, so a large selection goes in groups.
+  let skipped = 0;
+  for (const ids of groups(chapterIds)) {
+    const where = { novelId, id: { in: ids } };
+    const present = await db.chapter.count({ where });
+    const changed = await db.chapter.updateMany({
+      where: hidden ? where : { ...where, OR: [{ bodyMy: { not: "" } }, { body: { not: "" } }] },
+      data: { hidden, updatedAt: Date.now() },
+    });
+    skipped += present - changed.count;
+  }
   forget(libraryCatalogKey);
-  return { ok: true, skipped: rows.length - ready.length };
+  return { ok: true, skipped };
+}
+
+function groups(ids: number[], size = 90): number[][] {
+  const result: number[][] = [];
+  for (let start = 0; start < ids.length; start += size) result.push(ids.slice(start, start + size));
+  return result;
 }
 
 export async function deleteChapters(
@@ -180,7 +191,7 @@ export async function deleteChapters(
 ): Promise<{ ok: true } | { ok: false; error: "forbidden" | "missing" }> {
   const owned = await ownNovel(db, actor, novelId);
   if (!owned.ok) return owned;
-  await db.chapter.deleteMany({ where: { novelId, id: { in: chapterIds } } });
+  for (const ids of groups(chapterIds)) await db.chapter.deleteMany({ where: { novelId, id: { in: ids } } });
   forget(libraryCatalogKey);
   return { ok: true };
 }

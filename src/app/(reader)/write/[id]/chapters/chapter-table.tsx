@@ -22,17 +22,24 @@ export function ChapterTable({
   novelId,
   view,
   rows,
+  matchIds,
   empty,
 }: {
   novelId: number;
   view: string;
   rows: ChapterRow[];
+  // Every chapter the current search and filters match, on all pages.
+  matchIds: number[];
   empty: string;
 }) {
   const [selected, setSelected] = useState<number[]>([]);
+  const [allMatching, setAllMatching] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const none = selected.length === 0;
+  const count = allMatching ? matchIds.length : selected.length;
+  const none = count === 0;
+  const pageSelected = rows.length > 0 && rows.every((row) => selected.includes(row.id));
+  const onPage = new Set(rows.map((row) => row.id));
 
   function ask(target: Pending) {
     setPending(target);
@@ -40,7 +47,18 @@ export function ChapterTable({
   }
 
   function toggle(id: number, on: boolean) {
+    // Ticking one row on its own ends "all matching": only this page's rows can be edited one by one.
+    if (allMatching) {
+      setAllMatching(false);
+      setSelected(rows.map((row) => row.id).filter((other) => other !== id || on));
+      return;
+    }
     setSelected((ids) => (on ? [...ids, id] : ids.filter((other) => other !== id)));
+  }
+
+  function togglePage(on: boolean) {
+    setAllMatching(false);
+    setSelected(on ? rows.map((row) => row.id) : []);
   }
 
   const hidden = (
@@ -54,24 +72,52 @@ export function ChapterTable({
     <>
       <form id="bulk-chapters" className="bulk-bar" action={bulkChaptersAction}>
         {hidden}
-        <span aria-live="polite">{selected.length} selected</span>
+        {allMatching
+          ? matchIds.filter((id) => !onPage.has(id)).map((id) => <input key={id} type="hidden" name="chapterId" value={id} />)
+          : null}
+        <span aria-live="polite">{count} selected</span>
         <button className="btn2" type="submit" name="intent" value="publish" disabled={none}>
           Publish
         </button>
         <button className="btn2" type="submit" name="intent" value="draft" disabled={none}>
           Move to draft
         </button>
-        <button className="btn2 danger" type="button" disabled={none} onClick={() => ask("all")}>
+        <button className="btn2 danger" type="button" disabled={none || allMatching} onClick={() => ask("all")}>
           Delete
         </button>
       </form>
+      {pageSelected && matchIds.length > rows.length ? (
+        <p className="select-all-note" role="status">
+          {allMatching ? (
+            <>
+              All {matchIds.length} matching chapters are selected.{" "}
+              <button type="button" className="link-button" onClick={() => setAllMatching(false)}>
+                Clear selection
+              </button>
+            </>
+          ) : (
+            <>
+              The {rows.length} chapters on this page are selected.{" "}
+              <button type="button" className="link-button" onClick={() => setAllMatching(true)}>
+                Select all {matchIds.length} matching chapters
+              </button>
+            </>
+          )}
+        </p>
+      ) : null}
       <div className="user-table chapter-table">
         <div className="user-scroll">
           <table>
             <thead>
               <tr>
-                <th scope="col">
-                  <span className="sr">Select</span>
+                <th scope="col" className="cell-select">
+                  <input
+                    type="checkbox"
+                    aria-label="Select every chapter on this page"
+                    checked={pageSelected}
+                    disabled={rows.length === 0}
+                    onChange={(event) => togglePage(event.target.checked)}
+                  />
                 </th>
                 <th scope="col">Order</th>
                 <th scope="col">#</th>
@@ -97,7 +143,7 @@ export function ChapterTable({
                         value={row.id}
                         form="bulk-chapters"
                         aria-label={`Select chapter ${row.number}`}
-                        checked={selected.includes(row.id)}
+                        checked={allMatching || selected.includes(row.id)}
                         onChange={(event) => toggle(row.id, event.target.checked)}
                       />
                     </td>

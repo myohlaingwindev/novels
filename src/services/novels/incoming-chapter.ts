@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import type { Role } from "@/types/auth";
 import type { AppDb } from "@/db/client";
+import { forget, libraryCatalogKey } from "@/db/memory-cache";
 import { createChapter } from "@/services/novels/chapters";
 import type { ChapterListResult, IncomingChapterInput, IncomingChapterResult, ReadChapterResult } from "@/types/chapter";
 
@@ -27,6 +28,28 @@ export async function incomingChapter(
   const created = await createChapter(db, { id: Number(novel.ownerId), role }, input.novelId, input);
   if (!created.ok) return created;
   return { ok: true, chapter: created.chapter };
+}
+
+// Adds the Burmese text to a chapter that was uploaded in English. Nothing else about it changes.
+export async function addBurmese(
+  db: AppDb,
+  expectedToken: string,
+  token: string,
+  input: { novelId: number; number: number; titleMy: string; bodyMy: string },
+): Promise<{ ok: true } | { ok: false; error: "unauthorized" | "missing" | "burmeseBody" }> {
+  if (!sameToken(expectedToken, token)) return { ok: false, error: "unauthorized" };
+  if (input.bodyMy.trim().length === 0) return { ok: false, error: "burmeseBody" };
+  const row = await db.chapter.findUnique({
+    where: { novelId_number: { novelId: input.novelId, number: input.number } },
+    select: { id: true },
+  });
+  if (!row) return { ok: false, error: "missing" };
+  await db.chapter.update({
+    where: { id: row.id },
+    data: { titleMy: input.titleMy.trim(), bodyMy: input.bodyMy, updatedAt: Date.now() },
+  });
+  forget(libraryCatalogKey);
+  return { ok: true };
 }
 
 export async function readChapterResult(
@@ -66,7 +89,7 @@ function asRole(value: string): Role | null {
   return null;
 }
 
-function sameToken(expected: string, token: string): boolean {
+export function sameToken(expected: string, token: string): boolean {
   const left = Buffer.from(expected);
   const right = Buffer.from(token);
   if (left.length === 0 || left.length !== right.length) return false;

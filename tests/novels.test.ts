@@ -64,13 +64,13 @@ describe("novels", () => {
     expect(await createNovel(db, author, novelInput({ genre: "fantasy" }))).toEqual({ ok: false, error: "genre" });
   });
 
-  test("refuses to show a novel without a Burmese title and does not change the row", async () => {
+  test("refuses to show a novel with no title in either language and does not change the row", async () => {
     const db = await testDb();
     const author = await grantedAuthor(db);
     const created = await createNovel(db, author, novelInput());
     if (!created.ok) throw new Error("create failed");
     expect(
-      await updateNovel(db, author, created.novel.id, novelInput({ title: "Evening", hidden: false })),
+      await updateNovel(db, author, created.novel.id, novelInput({ title: "", hidden: false })),
     ).toEqual({ ok: false, error: "burmeseTitle" });
     expect((await getNovelById(db, created.novel.id))?.title).toBe("Dawn");
     expect((await getNovelById(db, created.novel.id))?.hidden).toBe(true);

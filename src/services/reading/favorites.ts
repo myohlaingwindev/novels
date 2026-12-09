@@ -1,8 +1,8 @@
 import type { AppDb } from "@/db/client";
 import { listNovelsForLibrary } from "@/services/reading/reading";
 
-function visibleNovel(novel: { hidden: boolean; titleMy: string }) {
-  return novel.hidden === false && novel.titleMy.trim() !== "";
+function visibleNovel(novel: { hidden: boolean; title: string; titleMy: string }) {
+  return novel.hidden === false && (novel.titleMy.trim() !== "" || novel.title.trim() !== "");
 }
 
 export async function isFavorite(db: AppDb, userId: number, novelId: number): Promise<boolean> {
@@ -17,7 +17,7 @@ export async function setFavorite(
   saved: boolean,
 ): Promise<{ ok: true } | { ok: false; error: "missing" }> {
   if (saved) {
-    const novel = await db.novel.findUnique({ where: { id: novelId }, select: { hidden: true, titleMy: true } });
+    const novel = await db.novel.findUnique({ where: { id: novelId }, select: { hidden: true, title: true, titleMy: true } });
     if (!novel || !visibleNovel(novel)) return { ok: false, error: "missing" };
     await db.favorite.upsert({
       where: { userId_novelId: { userId, novelId } },

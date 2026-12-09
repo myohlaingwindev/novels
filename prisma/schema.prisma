@@ -46,6 +46,10 @@ model Novel {
   blocked       Boolean        @default(false)
   // Set when the novel has a cover image; it changes with every new upload.
   coverAt       BigInt?        @map("cover_at")
+  // Auto translate: the scheduled job adds Burmese to this novel's chapters that have only English.
+  autoTranslate  Boolean       @default(false) @map("auto_translate")
+  translateRanAt BigInt?       @map("translate_ran_at")
+  translateError String        @default("") @map("translate_error")
   slug          String         @unique
   createdAt     BigInt         @map("created_at")
   updatedAt     BigInt         @map("updated_at")
@@ -150,6 +154,18 @@ model CreditSettings {
   resetLabel   String @default("00:00 Thailand time") @map("reset_label")
 
   @@map("credit_settings")
+}
+
+// One row (id 1): how the scheduled translation runs. lockUntil stops two runs overlapping;
+// pausedUntil holds runs back after Gemini says the quota is used up.
+model TranslationSettings {
+  id          Int    @id
+  model       String @default("gemini-3.5-flash-lite")
+  batchSize   Int    @default(3) @map("batch_size")
+  lockUntil   BigInt @default(0) @map("lock_until")
+  pausedUntil BigInt @default(0) @map("paused_until")
+
+  @@map("translation_settings")
 }
 
 model CreditEntry {

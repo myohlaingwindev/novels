@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { setAdminByEmail, signUp } from "@/services/auth/users";
 import { listChapters } from "@/services/novels/chapters";
-import { incomingChapter, listChapterResults, readChapterResult } from "@/services/novels/incoming-chapter";
+import { addBurmese, incomingChapter, listChapterResults, readChapterResult } from "@/services/novels/incoming-chapter";
 import { createNovel } from "@/services/novels/novels";
 import { novelInput, testDb } from "./helpers";
 
@@ -42,7 +42,7 @@ describe("incomingChapter", () => {
     ]);
   });
 
-  test("rejects a bad token, a missing novel, and a published chapter with no Burmese", async () => {
+  test("rejects a bad token, a missing novel, and a published chapter with no text", async () => {
     const { db, novelId } = await ownedNovel();
     expect(await incomingChapter(db, "secret", "nope", { ...chapter, novelId, hidden: true })).toEqual({
       ok: false,
@@ -53,7 +53,7 @@ describe("incomingChapter", () => {
       error: "missing",
     });
     expect(
-      await incomingChapter(db, "secret", "secret", { ...chapter, bodyMy: "  ", novelId, hidden: false }),
+      await incomingChapter(db, "secret", "secret", { ...chapter, body: "", bodyMy: "  ", novelId, hidden: false }),
     ).toEqual({ ok: false, error: "burmeseBody" });
     expect(await listChapters(db, novelId)).toEqual([]);
   });
@@ -92,5 +92,41 @@ describe("incomingChapter", () => {
       ],
     });
     expect(await listChapterResults(db, novelId + 999)).toEqual({ ok: false, error: "missing" });
+  });
+});
+
+describe("addBurmese", () => {
+  test("fills in the Burmese of an English chapter and changes nothing else", async () => {
+    const { db, novelId } = await ownedNovel();
+    const saved = await incomingChapter(db, "secret", "secret", {
+      title: "Dawn",
+      body: "One",
+      titleMy: "",
+      bodyMy: "",
+      novelId,
+      hidden: false,
+    });
+    if (!saved.ok) throw new Error("save failed");
+    const number = saved.chapter.number;
+    expect(await addBurmese(db, "secret", "nope", { novelId, number, titleMy: "က", bodyMy: "ခ" })).toEqual({
+      ok: false,
+      error: "unauthorized",
+    });
+    expect(await addBurmese(db, "secret", "secret", { novelId, number: 99, titleMy: "က", bodyMy: "ခ" })).toEqual({
+      ok: false,
+      error: "missing",
+    });
+    expect(await addBurmese(db, "secret", "secret", { novelId, number, titleMy: "က", bodyMy: "  " })).toEqual({
+      ok: false,
+      error: "burmeseBody",
+    });
+    expect(await addBurmese(db, "secret", "secret", { novelId, number, titleMy: " က ", bodyMy: "ခ" })).toEqual({ ok: true });
+    expect((await listChapters(db, novelId))[0]).toMatchObject({
+      title: "Dawn",
+      body: "One",
+      titleMy: "က",
+      bodyMy: "ခ",
+      hidden: false,
+    });
   });
 });

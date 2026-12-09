@@ -51,12 +51,12 @@ export async function setNovelBlocked(
   blocked: boolean,
 ): Promise<{ ok: true } | { ok: false; error: "forbidden" | "missing" }> {
   if (actor.role !== "admin") return { ok: false, error: "forbidden" };
-  const current = await db.novel.findUnique({ where: { id: novelId }, select: { blocked: true, titleMy: true } });
+  const current = await db.novel.findUnique({ where: { id: novelId }, select: { blocked: true, title: true, titleMy: true } });
   if (!current) return { ok: false, error: "missing" };
   if (!blocked && !current.blocked) return { ok: true };
   await db.novel.update({
     where: { id: novelId },
-    data: { blocked, hidden: blocked || current.titleMy.trim() === "" },
+    data: { blocked, hidden: blocked || (current.titleMy.trim() === "" && current.title.trim() === "") },
   });
   forget(libraryCatalogKey);
   return { ok: true };

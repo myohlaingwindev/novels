@@ -33,7 +33,7 @@ export default async function EditNovelPage({ params }: { params: Promise<{ id: 
       </nav>
       <div className="studio-head">
         <h1>Edit novel</h1>
-        <p>Update the story, its glossary, and its chapters. Readers only see a chapter that is in the library and has Burmese text.</p>
+        <p>Update the story, its glossary, and its chapters. Readers see a chapter that is in the library and has text, in English or Burmese.</p>
       </div>
       {novel.blocked ? (
         <p className="notice">An admin unpublished this novel. Readers cannot see it, and it stays out of the library.</p>

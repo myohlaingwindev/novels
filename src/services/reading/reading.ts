@@ -3,19 +3,22 @@ import { libraryCatalogKey, readCacheTtlMs, remember } from "@/db/memory-cache";
 import { displayAuthor } from "@/services/reading/author";
 import { chapterHeading } from "@/services/reading/heading";
 
-function visibleNovel(novel: { hidden: boolean; titleMy: string }) {
-  return novel.hidden === false && novel.titleMy.trim() !== "";
+// A novel or chapter is readable once it has text in either language.
+function visibleNovel(novel: { hidden: boolean; title: string; titleMy: string }) {
+  return novel.hidden === false && (novel.titleMy.trim() !== "" || novel.title.trim() !== "");
 }
 
-function visibleChapter(chapter: { hidden: boolean; bodyMy: string }) {
-  return chapter.hidden === false && chapter.bodyMy.trim() !== "";
+function visibleChapter(chapter: { hidden: boolean; body: string; bodyMy: string }) {
+  return chapter.hidden === false && (chapter.bodyMy.trim() !== "" || chapter.body.trim() !== "");
 }
 
 const novelSelect = {
   id: true,
   ownerId: true,
   slug: true,
+  title: true,
   titleMy: true,
+  description: true,
   descriptionMy: true,
   genre: true,
   status: true,
@@ -53,10 +56,14 @@ async function loadCatalog(db: AppDb): Promise<CatalogNovel[]> {
     const novelIds = novels.map((novel) => novel.id);
     const chapters = (
       await db.chapter.findMany({
-        where: { novelId: { in: novelIds }, hidden: false },
-        select: { id: true, novelId: true, number: true, hidden: true, titleMy: true, bodyMy: true, createdAt: true },
+        where: {
+          novelId: { in: novelIds },
+          hidden: false,
+          OR: [{ bodyMy: { not: "" } }, { body: { not: "" } }],
+        },
+        select: { id: true, novelId: true, number: true, title: true, titleMy: true, createdAt: true },
       })
-    ).filter(visibleChapter);
+    );
     const links = await db.novelGenre.findMany({
       where: { novelId: { in: novelIds } },
       orderBy: { position: "asc" },
@@ -74,7 +81,7 @@ async function loadCatalog(db: AppDb): Promise<CatalogNovel[]> {
       list.push({
         id: Number(chapter.id),
         number: chapter.number,
-        titleMy: chapter.titleMy,
+        titleMy: chapter.titleMy.trim() || chapter.title,
         createdAt: Number(chapter.createdAt),
       });
       chaptersByNovel.set(chapter.novelId, list);
@@ -83,8 +90,8 @@ async function loadCatalog(db: AppDb): Promise<CatalogNovel[]> {
     return novels.map((novel) => ({
       id: Number(novel.id),
       slug: novel.slug,
-      title: novel.titleMy,
-      description: novel.descriptionMy,
+      title: novel.titleMy.trim() || novel.title,
+      description: novel.descriptionMy.trim() || novel.description,
       genre: novel.genre,
       genres: genresByNovel.get(novel.id) ?? [novel.genre],
       status: novel.status,
@@ -164,7 +171,15 @@ export async function getNovelDetail(db: AppDb, slug: string, readerId: number) 
   };
 }
 
-export async function openChapter(db: AppDb, userId: number, slug: string, number: number) {
+export type ChapterLanguage = "my" | "en";
+
+export async function openChapter(
+  db: AppDb,
+  userId: number,
+  slug: string,
+  number: number,
+  wanted: ChapterLanguage | null = null,
+) {
   const novel = (await loadCatalog(db)).find((item) => item.slug === slug);
   if (!novel) return { ok: false as const, error: "not_found" as const };
   const index = novel.chapters.findIndex((item) => item.number === number);
@@ -172,9 +187,12 @@ export async function openChapter(db: AppDb, userId: number, slug: string, numbe
   const listed = novel.chapters[index];
   const chapter = await db.chapter.findUnique({
     where: { id: listed.id },
-    select: { bodyMy: true, hidden: true },
+    select: { title: true, titleMy: true, body: true, bodyMy: true, hidden: true },
   });
   if (!chapter || !visibleChapter(chapter)) return { ok: false as const, error: "not_found" as const };
+  // Burmese is the default when there is any; English is read when asked for, or when it is all there is.
+  const languages = { my: chapter.bodyMy.trim() !== "", en: chapter.body.trim() !== "" };
+  const language: ChapterLanguage = wanted === "en" && languages.en ? "en" : languages.my ? "my" : "en";
   const now = Date.now();
   await db.progress.upsert({
     where: { userId_novelId: { userId, novelId: novel.id } },
@@ -187,8 +205,10 @@ export async function openChapter(db: AppDb, userId: number, slug: string, numbe
     chapter: {
       id: listed.id,
       number: listed.number,
-      title: chapterHeading(listed.number, listed.titleMy),
-      body: chapter.bodyMy,
+      title: chapterHeading(listed.number, language === "en" ? chapter.title : chapter.titleMy),
+      body: language === "en" ? chapter.body : chapter.bodyMy,
+      language,
+      languages,
     },
     prevNumber: index > 0 ? novel.chapters[index - 1].number : null,
     nextNumber: index < novel.chapters.length - 1 ? novel.chapters[index + 1].number : null,

@@ -13,9 +13,9 @@ describe("write errors", () => {
     expect(novelWriteError("slug")).toBe("Enter a slug using letters and numbers.");
     expect(novelWriteError("duplicate")).toBe("That address is already used.");
     expect(novelWriteError("genre")).toBe("Choose a genre.");
-    expect(novelWriteError("burmeseTitle")).toBe("A Burmese title is required before this novel can be shown.");
+    expect(novelWriteError("burmeseTitle")).toBe("A title is required before this novel can be shown.");
     expect(novelWriteError("selector")).toBe("Enter a CSS selector, such as .chapter-body .wtr-line.");
-    expect(chapterWriteError("burmeseBody")).toBe("A Burmese chapter is required before this chapter can be shown.");
+    expect(chapterWriteError("burmeseBody")).toBe("The chapter needs text, in English or Burmese, before it can be shown.");
     expect(genreWriteError("label")).toBe("Enter a label and a Burmese form.");
     expect(genreWriteError("duplicate")).toBe("That genre already exists.");
     expect(genreWriteError("used")).toBe("That genre is used by a novel.");

@@ -2,17 +2,19 @@ export function ChapterArticle({
   title,
   body,
   className,
+  language = "my",
 }: {
   title: string;
   body: string;
   className?: string;
+  language?: "my" | "en";
 }) {
   const paragraphs = body
     .split(/\n\s*\n/)
     .map((paragraph) => paragraph.trim())
     .filter((paragraph) => paragraph.length > 0);
   return (
-    <article lang="my" className={className}>
+    <article lang={language} className={className}>
       <h1>{title}</h1>
       {paragraphs.map((paragraph, index) => (
         <p key={index}>{paragraph}</p>
@@ -28,6 +30,7 @@ export function ChapterView({
   prevNumber,
   nextNumber,
   className,
+  language = "my",
 }: {
   title: string;
   body: string;
@@ -35,13 +38,14 @@ export function ChapterView({
   prevNumber: number | null;
   nextNumber: number | null;
   className?: string;
+  language?: "my" | "en";
 }) {
   return (
     <>
-      <ChapterArticle title={title} body={body} className={className} />
+      <ChapterArticle title={title} body={body} className={className} language={language} />
       <nav className="chapter-nav" aria-label="Chapter navigation">
         {prevNumber !== null ? (
-          <a className="btn2" href={`/novels/${novelSlug}/chapters/${prevNumber}`}>
+          <a className="btn2" href={`/novels/${novelSlug}/chapters/${prevNumber}${language === "en" ? "?lang=en" : ""}`}>
             <span className="label-long">← Previous chapter</span>
             <span className="label-short">← Previous</span>
           </a>
@@ -49,7 +53,7 @@ export function ChapterView({
           <span />
         )}
         {nextNumber !== null ? (
-          <a className="btn" href={`/novels/${novelSlug}/chapters/${nextNumber}`}>
+          <a className="btn" href={`/novels/${novelSlug}/chapters/${nextNumber}${language === "en" ? "?lang=en" : ""}`}>
             <span className="label-long">Next chapter →</span>
             <span className="label-short">Next →</span>
           </a>

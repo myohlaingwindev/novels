@@ -191,8 +191,8 @@ describe("reading", () => {
       expect(await getNovelDetail(db, "hidden-novel", readerId)).toEqual({ ok: false });
     });
 
-    test("a visible detail lists only visible chapters, and a blank title is the number", async () => {
-      await createChapter(db, actor, novelId, chapterInput({ hidden: false, titleMy: "", bodyMy: "မြန်မာ", title: "A" }));
+    test("a visible detail lists only visible chapters, and a title blank in both languages is the number", async () => {
+      await createChapter(db, actor, novelId, chapterInput({ hidden: false, titleMy: "", bodyMy: "မြန်မာ", title: "" }));
       await createChapter(db, actor, novelId, chapterInput({ hidden: true, bodyMy: "ဖုံး", title: "B" }));
       const detail = await getNovelDetail(db, "dawn", readerId);
       if (!detail.ok) throw new Error("detail failed");
@@ -212,19 +212,68 @@ describe("reading", () => {
       expect(detail.novel.originAuthor).toBe("");
     });
 
-    test("a novel with a blank Burmese title is skipped", async () => {
-      await db.novel.update({ where: { id: novelId }, data: { titleMy: "   ", hidden: false } });
+    test("a novel with a blank title in both languages is skipped", async () => {
+      await db.novel.update({ where: { id: novelId }, data: { title: "  ", titleMy: "   ", hidden: false } });
       expect(await listNovelsForLibrary(db, readerId)).toEqual([]);
       expect(await getNovelDetail(db, "dawn", readerId)).toEqual({ ok: false });
     });
 
-    test("a chapter with a blank Burmese body is skipped", async () => {
+    test("a chapter with no text in either language is skipped", async () => {
       const chapter = await createChapter(db, actor, novelId, chapterInput({ hidden: false, bodyMy: "မြန်မာ" }));
       if (!chapter.ok) throw new Error("chapter failed");
-      await db.chapter.update({ where: { id: chapter.chapter.id }, data: { bodyMy: "   ", hidden: false } });
+      await db.chapter.update({ where: { id: chapter.chapter.id }, data: { body: "", bodyMy: "", hidden: false } });
       expect(await openChapter(db, readerId, "dawn", 1)).toEqual({ ok: false, error: "not_found" });
       expect((await listNovelsForLibrary(db, readerId))[0]?.chapterCount).toBe(0);
       expect(await db.progress.findMany({ where: { userId: readerId } })).toEqual([]);
     });
+  });
+});
+
+describe("english first", () => {
+  test("an English-only chapter is readable, and Burmese is the default once it exists", async () => {
+    const db = await testDb();
+    const signed = await signUp(db, { email: "owner@example.com", password: "password1" });
+    if (!signed.ok) throw new Error(signed.error);
+    await setAdminByEmail(db, signed.user.email);
+    const actor = { ...signed.user, role: "admin" as const };
+    const reader = await signUp(db, { email: "reader@example.com", password: "password1" });
+    if (!reader.ok) throw new Error(reader.error);
+    const novel = await createNovel(db, actor, novelInput({ hidden: false, title: "Dawn", description: "A start" }));
+    if (!novel.ok) throw new Error("novel failed");
+    const chapter = await createChapter(
+      db,
+      actor,
+      novel.novel.id,
+      chapterInput({ hidden: false, title: "Chapter One", body: "English text" }),
+    );
+    if (!chapter.ok) throw new Error("chapter failed");
+
+    const library = await listNovelsForLibrary(db, reader.user.id);
+    expect(library[0]).toMatchObject({ title: "Dawn", description: "A start", chapterCount: 1 });
+    const english = await openChapter(db, reader.user.id, "dawn", 1);
+    if (!english.ok) throw new Error("open failed");
+    expect(english.chapter).toMatchObject({
+      title: "Chapter One",
+      body: "English text",
+      language: "en",
+      languages: { my: false, en: true },
+    });
+    // Burmese cannot be asked for when it does not exist.
+    const asked = await openChapter(db, reader.user.id, "dawn", 1, "my");
+    if (!asked.ok) throw new Error("open failed");
+    expect(asked.chapter.language).toBe("en");
+
+    await updateChapter(
+      db,
+      actor,
+      chapter.chapter.id,
+      chapterInput({ hidden: false, title: "Chapter One", body: "English text", titleMy: "အခန်း", bodyMy: "မြန်မာ" }),
+    );
+    const both = await openChapter(db, reader.user.id, "dawn", 1);
+    if (!both.ok) throw new Error("open failed");
+    expect(both.chapter).toMatchObject({ title: "အခန်း", body: "မြန်မာ", language: "my", languages: { my: true, en: true } });
+    const wantsEnglish = await openChapter(db, reader.user.id, "dawn", 1, "en");
+    if (!wantsEnglish.ok) throw new Error("open failed");
+    expect(wantsEnglish.chapter).toMatchObject({ title: "Chapter One", body: "English text", language: "en" });
   });
 });

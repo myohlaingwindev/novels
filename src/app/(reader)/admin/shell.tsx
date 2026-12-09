@@ -9,6 +9,7 @@ const links = [
   ["credits", "/admin/credits", "Credits"],
   ["promotions", "/admin/promotions", "Promotions"],
   ["reviews", "/admin/reviews", "Reviews"],
+  ["translation", "/admin/translation", "Auto translate"],
 ] as const;
 
 export function AdminShell({ current, children }: { current: (typeof links)[number][0]; children: ReactNode }) {

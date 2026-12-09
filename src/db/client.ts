@@ -21,5 +21,6 @@ declare global {
   interface CloudflareEnv {
     DB: ConstructorParameters<typeof PrismaD1>[0];
     PUBLISH_TOKEN?: string;
+    GEMINI_API_KEY?: string;
   }
 }

@@ -85,9 +85,9 @@ export async function saveReview(
   if (!Number.isInteger(input.novelId)) return { ok: false, error: "That novel is no longer here." };
   const novel = await db.novel.findUnique({
     where: { id: input.novelId },
-    select: { hidden: true, titleMy: true },
+    select: { hidden: true, title: true, titleMy: true },
   });
-  if (!novel || novel.hidden || novel.titleMy.trim() === "") return { ok: false, error: "That novel is no longer here." };
+  if (!novel || novel.hidden || (novel.titleMy.trim() === "" && novel.title.trim() === "")) return { ok: false, error: "That novel is no longer here." };
   const progress = await db.progress.findUnique({
     where: { userId_novelId: { userId, novelId: input.novelId } },
   });

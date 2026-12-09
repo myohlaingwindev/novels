@@ -123,7 +123,7 @@ export async function createNovel(
   const source = sourceFields(input);
   if (!source) return { ok: false, error: "selector" };
   const titleMy = input.titleMy.trim();
-  if (!input.hidden && !titleMy) return { ok: false, error: "burmeseTitle" };
+  if (!input.hidden && !titleMy && !title) return { ok: false, error: "burmeseTitle" };
   const slug = normalizeSlug(input.slug);
   if (!slug) return { ok: false, error: "slug" };
   if (await db.novel.findUnique({ where: { slug } })) return { ok: false, error: "duplicate" };
@@ -169,7 +169,7 @@ export async function updateNovel(
   const source = sourceFields(input);
   if (!source) return { ok: false, error: "selector" };
   const titleMy = input.titleMy.trim();
-  if (!input.hidden && !titleMy) return { ok: false, error: "burmeseTitle" };
+  if (!input.hidden && !titleMy && !title) return { ok: false, error: "burmeseTitle" };
   const row = await db.novel.update({
     where: { id: novelId },
     data: {

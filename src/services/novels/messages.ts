@@ -4,12 +4,12 @@ export function novelWriteError(error: "slug" | "duplicate" | "genre" | "selecto
   if (error === "duplicate") return "That address is already used.";
   if (error === "genre") return "Choose a genre.";
   if (error === "selector") return "Enter a CSS selector, such as .chapter-body .wtr-line.";
-  return "A Burmese title is required before this novel can be shown.";
+  return "A title is required before this novel can be shown.";
 }
 
 export function chapterWriteError(error: "burmeseBody" | "number"): string {
   if (error === "number") return "Enter a whole chapter number that is not already used.";
-  return "A Burmese chapter is required before this chapter can be shown.";
+  return "The chapter needs text, in English or Burmese, before it can be shown.";
 }
 
 export function genreWriteError(error: "label" | "duplicate" | "used" | "parent"): string {

@@ -93,7 +93,7 @@ export default async function ManageChaptersPage({
       </div>
       {skipped > 0 && (
         <p className="notice" role="status">
-          {skipped} {skipped === 1 ? "chapter was" : "chapters were"} not published because the Burmese text is empty.
+          {skipped} {skipped === 1 ? "chapter was" : "chapters were"} not published because they have no text yet.
         </p>
       )}
       <div className="with-side">
@@ -110,10 +110,11 @@ export default async function ManageChaptersPage({
               <ChapterFilters key={view} q={q} range={range} status={status} ranges={ranges} />
               <ChapterTable
                 // Remounting after an action clears the selection and closes the dialog.
-                key={rows.map((row) => `${row.id}:${row.number}:${row.hidden}`).join()}
+                key={`${page}|${matches.map((chapter) => `${chapter.id}:${chapter.number}:${chapter.hidden}`).join()}`}
                 novelId={novel.id}
                 view={view}
                 rows={rows}
+                matchIds={matches.map((chapter) => chapter.id)}
                 empty="No chapters match."
               />
               <Pager

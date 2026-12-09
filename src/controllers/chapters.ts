@@ -1,6 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getDatabase } from "@/db/client";
-import { incomingChapter, listChapterResults, readChapterResult } from "@/services/novels/incoming-chapter";
+import { addBurmese, incomingChapter, listChapterResults, readChapterResult } from "@/services/novels/incoming-chapter";
 import { chapterWriteError } from "@/services/novels/messages";
 import type { ChapterText, IncomingChapterInput } from "@/types/chapter";
 
@@ -53,6 +53,35 @@ export async function publishChapter(request: Request): Promise<Response> {
   if (result.error === "missing") return Response.json({ error: "No novel with that id." }, { status: 404 });
   if (result.error === "burmeseBody") return Response.json({ error: chapterWriteError("burmeseBody") }, { status: 400 });
   return Response.json({ error: "That novel cannot take chapters." }, { status: 403 });
+}
+
+export async function addChapterBurmese(request: Request): Promise<Response> {
+  let value: unknown;
+  try {
+    value = await request.json();
+  } catch {
+    value = null;
+  }
+  const record = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  const { novelId, number, titleMy, bodyMy } = record;
+  if (
+    typeof novelId !== "number" || !Number.isInteger(novelId) || novelId < 1 ||
+    typeof number !== "number" || !Number.isInteger(number) || number < 1 ||
+    typeof titleMy !== "string" || typeof bodyMy !== "string"
+  ) {
+    return Response.json({ error: "Send a novel id, a chapter number, and the Burmese text." }, { status: 400 });
+  }
+  const { env } = await getCloudflareContext({ async: true });
+  const result = await addBurmese(
+    await getDatabase(),
+    env.PUBLISH_TOKEN ?? "",
+    bearer(request.headers.get("authorization")),
+    { novelId, number, titleMy, bodyMy },
+  );
+  if (result.ok) return Response.json({ novelId, number }, { status: 200 });
+  if (result.error === "unauthorized") return Response.json({ error: "The publish token does not match." }, { status: 401 });
+  if (result.error === "missing") return Response.json({ error: "No chapter with that number on that novel." }, { status: 404 });
+  return Response.json({ error: "Send the Burmese text." }, { status: 400 });
 }
 
 function bearer(header: string | null): string {

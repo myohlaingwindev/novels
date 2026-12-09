@@ -1,7 +1,7 @@
 {
     "$schema": "./node_modules/wrangler/config-schema.json",
     "name": "novels",
-    "main": ".open-next/worker.js",
+    "main": "worker.ts",
     "compatibility_date": "2026-11-24",
     "compatibility_flags": ["nodejs_compat"],
     "assets": {
@@ -38,6 +38,9 @@
     "ai": { 
       "binding": "AI",
       "remote": true
+    },
+    "triggers": {
+      "crons": ["*/10 * * * *"]
     },
     "vars": {
       "OPEN_NEXT_USE_WEB_SOCKETS": "true"

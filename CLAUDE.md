@@ -58,11 +58,15 @@ npx wrangler d1 execute novels --local --file=<path to migration.sql>
 
 - Pages call `requireUser()`. Admin pages also call `forbidden()` unless `role === "admin"`. Roles are `user`, `author` and `admin`; `canWrite()` covers the last two.
 - Services return `{ ok: true, ... }` or `{ ok: false, error }` instead of throwing for expected failures.
-- Readers only see a novel or chapter that is not `hidden` and has Burmese text (`titleMy`, `bodyMy`).
+- Readers only see a novel or chapter that is not `hidden` and has text in either language (`title`/`titleMy`, `body`/`bodyMy`). Burmese is shown when there is any; a chapter with both has an English/Burmese switch (`?lang=en`).
 - The novel catalog and genre list are cached in memory for 60 seconds. A write that changes them must call `forget(libraryCatalogKey)` or `forget(genreListKey)`.
 - Database ids and timestamps are `BigInt`. Convert with `Number()` before returning them from a service.
 - Styles are plain CSS in `src/app/globals.css`. There is no CSS framework.
 - `POST /api/chapters` takes chapters from the translator, authorised by the `PUBLISH_TOKEN` binding.
+
+## Auto translate
+
+A cron trigger (every 10 minutes, `triggers` in `wrangler.jsonc`) runs `scheduled` in `worker.ts`, which calls `POST /api/auto-translate` on the app itself with `PUBLISH_TOKEN`. `src/services/translation/run.ts` then translates the next chapters that have English but no Burmese, for each novel with `autoTranslate` on, and never changes whether a chapter is published. The admin page `/admin/translation` sets the model, chapters per run, and the per-novel switch. A chapter counts as translated once `bodyMy` is filled in, so there is no per-chapter flag. Needs the `GEMINI_API_KEY` secret on the Worker (`npx wrangler secret put GEMINI_API_KEY`). `worker.ts` is the Worker entry: it wraps `.open-next/worker.js`, so do not point `main` back at that file.
 
 ## Design
 
@@ -85,4 +89,5 @@ The designs are being implemented one screen at a time, desktop and mobile, and 
 - **Design files:** "Novels Web App.html" and "Novels Web App (1)" to "(4)" in Downloads are design pages 1 to 5. They are bundles inside bundles: decode `__bundler/template` and `__bundler/manifest`, then each artboard's own `__bundler/template`.
 - **Testing:** the owner runs their own dev server on port 3000. Set `remoteBindings: false` while testing, then restore it to `true`. Sign in as `noor@novelle.test`, who is admin locally. Delete any test data added to the local D1, including `progress` rows for `user_id` 5.
 - **Remote D1:** `20261203000000_genre_details` and `20261209000000_novel_blocked` are already applied. Do not run them again.
+- **Also applied to remote (2026-12-11):** `20261211000000_auto_translate`. Do not run it again.
 - **Also applied to remote (2026-12-10):** `20261210000000_novel_cover`. Do not run it again.

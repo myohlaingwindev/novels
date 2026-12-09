@@ -40,7 +40,7 @@ async function topNovels(db: AppDb, now: number): Promise<TopNovel[]> {
   const readers = await weeklyReaders(db, now);
   if (readers.size === 0) return [];
   const novels = await db.novel.findMany({
-    where: { hidden: false, titleMy: { not: "" } },
+    where: { hidden: false, OR: [{ titleMy: { not: "" } }, { title: { not: "" } }] },
     select: { id: true, title: true, titleMy: true, originAuthor: true, owner: { select: { name: true, email: true } } },
   });
   const ratings = await reviewStats(db);
@@ -67,7 +67,7 @@ export async function adminDashboard(db: AppDb, now = Date.now()): Promise<Dashb
   });
   return {
     users: await db.user.count(),
-    publishedNovels: await db.novel.count({ where: { hidden: false, titleMy: { not: "" } } }),
+    publishedNovels: await db.novel.count({ where: { hidden: false, OR: [{ titleMy: { not: "" } }, { title: { not: "" } }] } }),
     creditsToday: days[days.length - 1].earned,
     openReports: reports.length,
     reportedReviews: new Set(reports.map((report) => report.reviewId)).size,

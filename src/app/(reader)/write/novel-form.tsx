@@ -53,9 +53,6 @@ export function NovelForm({
   const [descriptionValue, setDescriptionValue] = useState(description);
   const [titleMyValue, setTitleMyValue] = useState(titleMy);
   const [descriptionMyValue, setDescriptionMyValue] = useState(descriptionMy);
-  const [sourceTitleValue, setSourceTitleValue] = useState(sourceTitle);
-  const [sourceContentValue, setSourceContentValue] = useState(sourceContent);
-  const [sourceAuthorValue, setSourceAuthorValue] = useState(sourceAuthor);
   const [originAuthorValue, setOriginAuthorValue] = useState(originAuthor);
   const [genreValues, setGenreValues] = useState(selectedGenres && selectedGenres.length > 0 ? selectedGenres : [genre]);
   const [statusValue, setStatusValue] = useState(status === "completed" ? "completed" : "ongoing");
@@ -189,53 +186,20 @@ export function NovelForm({
             rows={5}
           />
         </div>
-        <details className="source-settings">
-          <summary>Source page settings</summary>
-        <div className="split">
-          <div className="field">
-            <label htmlFor="source-title">Title class</label>
-            <input
-              id="source-title"
-              name="sourceTitle"
-              value={sourceTitleValue}
-              onChange={(event) => setSourceTitleValue(event.target.value)}
-              placeholder=".text-2xl or .chapter-body .wtr-line"
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="source-content">Content class</label>
-            <input
-              id="source-content"
-              name="sourceContent"
-              value={sourceContentValue}
-              onChange={(event) => setSourceContentValue(event.target.value)}
-              placeholder=".text-2xl or .chapter-body .wtr-line"
-            />
-          </div>
+        {/* Saved page selectors are no longer edited here; they are sent back unchanged. */}
+        <input type="hidden" name="sourceTitle" value={sourceTitle} />
+        <input type="hidden" name="sourceContent" value={sourceContent} />
+        <input type="hidden" name="sourceAuthor" value={sourceAuthor} />
+        <div className="field">
+          <label htmlFor="origin-author">Original author</label>
+          <input
+            id="origin-author"
+            name="originAuthor"
+            value={originAuthorValue}
+            onChange={(event) => setOriginAuthorValue(event.target.value)}
+            placeholder="The original author"
+          />
         </div>
-        <div className="split">
-          <div className="field">
-            <label htmlFor="source-author">Author class</label>
-            <input
-              id="source-author"
-              name="sourceAuthor"
-              value={sourceAuthorValue}
-              onChange={(event) => setSourceAuthorValue(event.target.value)}
-              placeholder=".text-2xl or .chapter-body .wtr-line"
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="origin-author">Original author</label>
-            <input
-              id="origin-author"
-              name="originAuthor"
-              value={originAuthorValue}
-              onChange={(event) => setOriginAuthorValue(event.target.value)}
-              placeholder="The original author"
-            />
-          </div>
-        </div>
-        </details>
         {state?.error ? <p className="error">{state.error}</p> : null}
         <div className="publish-actions">
           <button className="btn" type="submit">
@@ -251,7 +215,7 @@ export function NovelForm({
           <b>{previewTitle}</b>
           <span>{authorName}</span>
         </div>
-        <span className="hint">This is how your novel appears in the library. Readers see the Burmese title.</span>
+        <span className="hint">This is how your novel appears in the library. Readers see the Burmese title, or the English one if there is none.</span>
         </div>
         <div className="panel tips">
           <h2>Before you publish</h2>

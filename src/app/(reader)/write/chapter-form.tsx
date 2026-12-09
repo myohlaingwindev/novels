@@ -306,7 +306,7 @@ export function ChapterForm({
                     { value: "my", label: "Burmese" },
                   ]}
                 />
-                <span className="hint">Readers see the Burmese text. English is for your own notes.</span>
+                <span className="hint">Readers see the Burmese text when there is some, and can switch to English. With only English, they read that.</span>
               </div>
             </div>
             {chapterId !== undefined ? (
@@ -322,6 +322,7 @@ export function ChapterForm({
         <ChapterArticle
           title={(burmese ? titleMyValue : titleValue) || "Untitled chapter"}
           body={text}
+          language={burmese ? "my" : "en"}
         />
         <div className="confirm-actions">
           <button className="btn2" type="button" onClick={() => preview.current?.close()}>
